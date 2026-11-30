@@ -3,6 +3,14 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.29', date: '2026-11-30', title: 'CIF : le plafond de 60 % pris en compte',
+    summary: 'La DGF ne retient le CIF que jusqu’à 60 % : l’effet CIF de 2026 et les conseils sont corrigés.',
+    items: [
+      {tag: 'Corrigé', text: 'La DGF décortiquée applique le plafond légal du CIF (60 %, art. L. 5211-29 du CGCT) : l’effet CIF 2026 est de +607 k€ (et non +932 k€), les autres effets de +652 k€.', href: '#/finances?tab=dotations'},
+      {tag: 'Amélioré', text: 'Le CIF expliqué affiche le plafond sur la courbe et la marge au-dessus : à 61,9 %, augmenter le CIF ne rapporte plus rien, l’enjeu est de ne pas repasser sous 60 %.', href: '#/finances?tab=dotations'},
+    ],
+  },
+  {
     id: '22.28', date: '2026-11-30', title: 'La DGF et le CIF décortiqués',
     summary: 'D’où vient la hausse de la DGF (population, CIF, autres effets) et comment se calcule le CIF, poste par poste.',
     items: [

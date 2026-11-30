@@ -29,6 +29,7 @@ for (const y of M.ofgl().years) {
 /* CIF reconstitué et effets */
 for (const y of M.ofgl().years) { const b = M.cifBreakdown(y); assert.ok(Math.abs(b.computed - b.published) < 0.005, `CIF ${y} reconstitué (${b.computed} / ${b.published})`); }
 const dd = M.dgfDrivers(2026); assert.ok(Math.abs(dd.pop + dd.cif + dd.other - dd.delta) < 1); assert.ok(dd.cif > dd.pop && dd.pop > 300000);
+assert.equal(dd.effTo, 0.6, 'CIF retenu plafonné à 60 %'); assert.ok(Math.round(dd.cif) === 606618);
 const cd = M.cifDrivers(2026); assert.equal(cd.list[0].label, 'Redevance assainissement'); assert.equal(cd.list[0].side, 'Communes');
 /* Page */
 const fin = await import(`${repo}/js/pages/finances.js`);
@@ -39,7 +40,7 @@ const t = clean(root.textContent);
 assert.match(t, /DGF 2026 11,2 M€/); assert.match(t, /×2,1 depuis 2018/); assert.match(t, /108 029/); assert.match(t, /61,9 %/); assert.match(t, /moyenne des CA : 39,6 % \(2024\)/);
 assert.match(t, /128 €/); assert.match(t, /3,6 fois moins/); assert.match(t, /89,5 % de la DGF 2026 vient de la péréquation/);
 assert.match(t, /Les 5 intercommunalités de l’île en 2026/);
-assert.match(t, /\+ 1,6 M€ entre 2025 et 2026 : d’où ça vient/); assert.match(t, /CIF 2026 : 61,9 %/); assert.match(t, /Redevance assainissement \(communes\)/); assert.ok(root.querySelector('svg.wf')); assert.ok(root.querySelector('.dot-peers tr.is-me'));
+assert.match(t, /\+ 1,6 M€ entre 2025 et 2026 : d’où ça vient/); assert.match(t, /CIF 2026 : 61,9 %/); assert.match(t, /Au plafond de 60 %/); assert.match(t, /rester au-dessus de 60 %/); assert.match(t, /\+ 607 k€/); assert.match(t, /Redevance assainissement \(communes\)/); assert.ok(root.querySelector('svg.wf')); assert.ok(root.querySelector('.dot-peers tr.is-me'));
 assert.equal(root.querySelectorAll('.dc-g').length, 9);
 const q = root.querySelector('[data-dot-q]'); q.value = 'cif'; q.dispatchEvent(new Event('input'));
 assert.ok([...root.querySelectorAll('.dot-table tbody tr')].filter(r => !r.hidden).length >= 2);

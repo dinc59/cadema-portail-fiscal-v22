@@ -555,3 +555,4 @@ body.no-enter .siret-ok { animation: none; }
 .cif-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; } .cif-dot { fill: var(--accent); } .cif-avg { stroke: var(--ink-3); stroke-dasharray: 4 4; }
 @media (max-width: 700px) { .cif-row { grid-template-columns: 1fr 70px; } .cif-row .cif-l { grid-column: 1 / -1; } .cif-div { padding-left: 0; } }
 .cif-lbl { font-size: 11px; }
+.cif-cap { stroke: var(--good); stroke-width: 1.5; stroke-dasharray: 6 3; }

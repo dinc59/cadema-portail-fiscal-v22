@@ -84,7 +84,7 @@ function dgfCard(y) {
       <div>${waterfall(d)}</div>
       <ul class="dot-facts">
         <li><span class="sw wf-sw-pop"></span><b>Population : ${esc(sgn(d.pop))}</b><span>${esc(Math.round(d.popFrom).toLocaleString('fr-FR'))} → ${esc(Math.round(d.popTo).toLocaleString('fr-FR'))} habitants DGF (${esc(fmt.delta(d.popTo / d.popFrom - 1))}). Le recensement de 2026 n’y est pas encore.</span></li>
-        <li><span class="sw wf-sw-cif"></span><b>CIF : ${esc(sgn(d.cif))}</b><span>${esc(pts(d.cifFrom))} → ${esc(pts(d.cifTo))}. Le détail du CIF est juste en dessous.</span></li>
+        <li><span class="sw wf-sw-cif"></span><b>CIF : ${esc(sgn(d.cif))}</b><span>${esc(pts(d.cifFrom))} → ${esc(pts(d.cifTo))}${d.cifTo > M.CIF_CAP || d.cifFrom > M.CIF_CAP ? `, mais la DGF ne retient que 60 % au maximum : effet calculé sur ${esc(pts(d.effFrom))} → ${esc(pts(d.effTo))}` : ''}. Le détail du CIF est juste en dessous.</span></li>
         <li><span class="sw wf-sw-oth"></span><b>Autres effets : ${esc(sgn(d.other))}</b><span>Écart de potentiel fiscal et de revenu avec la moyenne, valeur nationale du point, garanties ou plafonnements.</span></li>
         <li class="muted">Dotation de base ${esc(fmt.short(d.base[0]))} → ${esc(fmt.short(d.base[1]))} · péréquation ${esc(fmt.short(d.perequation[0]))} → ${esc(fmt.short(d.perequation[1]))}.</li>
       </ul>
@@ -109,13 +109,14 @@ function cifCard(y) {
   const seg = (list, cls) => list.map(x => `<span class="${cls}" style="flex:${x.amount}" data-tip="${attr(`<b>${esc(x.label)}</b> · ${esc(fmt.eur(x.amount))}`)}"></span>`).join('');
   const hist = M.ofglSeries('CIF').filter(p => p.value !== null);
   const W = 520, H = 170, xs = i => 24 + i / (hist.length - 1) * (W - 48);
-  const vals = [...hist.map(p => p.value), avg?.value].filter(v => v != null);
+  const vals = [...hist.map(p => p.value), avg?.value, M.CIF_CAP].filter(v => v != null);
   const mn = Math.max(0, Math.min(...vals) - 0.06), mx = Math.max(...vals) + 0.05;
   const ys = v => H - 26 - (v - mn) / (mx - mn) * (H - 46);
   const pts2 = v => `${(v * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1})} pt`;
   return `<article class="card mt" id="cif">
     <div class="card-head"><div><p class="card-eyebrow">Le coefficient d’intégration fiscale</p><h2>CIF ${y} : ${esc(pctTxt(b.published ?? b.computed))}</h2>
-      <p class="card-sub">Il mesure la part de la fiscalité du territoire que lève la CADEMA plutôt que ses communes, déduction faite de ce qu’elle leur reverse. Plus il est haut, plus la DGF est forte.</p></div></div>
+      <p class="card-sub">Il mesure la part de la fiscalité du territoire que lève la CADEMA plutôt que ses communes, déduction faite de ce qu’elle leur reverse. Pour la DGF, il est <b>plafonné à 60 %</b> (art. L. 5211-29 du CGCT) : au-delà, il ne rapporte plus rien.</p></div>
+      ${(b.published ?? b.computed) >= M.CIF_CAP ? badge('Au plafond de 60 %', 'good') : badge(`${((M.CIF_CAP - (b.published ?? b.computed)) * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1})} pt sous le plafond`, 'warn')}</div>
     <div class="card-body">
       <div class="cif-formula">
         <div class="cif-row"><span class="cif-l">Ressources de la CADEMA<br><small>moins les transferts aux communes</small></span>
@@ -133,12 +134,13 @@ function cifCard(y) {
         <div><p class="menu-label">Évolution depuis ${hist[0]?.year}</p>
           <svg class="dot-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="CIF par année">
             ${avg ? `<line x1="0" x2="${W}" y1="${ys(avg.value).toFixed(1)}" y2="${ys(avg.value).toFixed(1)}" class="cif-avg"/><text x="${W - 4}" y="${(ys(avg.value) + 16).toFixed(1)}" text-anchor="end" class="dc-y">moyenne des CA ${esc(pctTxt(avg.value))}</text>` : ''}
+            <line x1="0" x2="${W}" y1="${ys(M.CIF_CAP).toFixed(1)}" y2="${ys(M.CIF_CAP).toFixed(1)}" class="cif-cap"/><text x="4" y="${(ys(M.CIF_CAP) - 5).toFixed(1)}" class="dc-y">plafond DGF 60 %</text>
             <polyline points="${hist.map((p, i) => `${xs(i).toFixed(1)},${ys(p.value).toFixed(1)}`).join(' ')}" class="cif-line"/>
             ${hist.map((p, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${ys(p.value).toFixed(1)}" r="${p.year === y ? 5 : 3}" class="cif-dot" data-tip="${attr(`<b>${p.year}</b> · ${esc(pctTxt(p.value))}`)}"/>
               <text x="${xs(i).toFixed(1)}" y="${(ys(p.value) - 10).toFixed(1)}" text-anchor="middle" class="dc-v cif-lbl">${esc((p.value * 100).toFixed(0))}</text>
               <text x="${xs(i).toFixed(1)}" y="${H - 4}" text-anchor="middle" class="dc-y">${String(p.year).slice(2)}</text>`).join('')}
           </svg>
-          <p class="muted dot-note">Attention : une hausse due à une baisse des ressources des communes ou des reversements n’est pas forcément durable. Si elles remontent, le CIF et la DGF redescendent.</p></div>
+          <p class="muted dot-note">Attention : une hausse due à une baisse des ressources des communes ou des reversements n’est pas forcément durable. Tant que le CIF reste au-dessus de 60 %, une baisse ne coûte rien ; en dessous, chaque point perdu réduit la DGF d’environ 1,7 %.</p></div>
       </div>
     </div>
   </article>`;
@@ -187,7 +189,7 @@ export function render({year}) {
       <span class="kpi-label">${icon('target', 14)}Coefficient d’intégration fiscale</span>
       <span class="kpi-value">${esc(pctTxt(cif))}</span>
       <span class="kpi-meta">${cifAvg ? `moyenne des CA : <b>${esc(pctTxt(cifAvg.value))}</b> (${cifAvg.year})` : ''}</span>
-      <span class="kpi-meta muted">plus il est haut, plus la DGF est forte</span>
+      <span class="kpi-meta muted">${cif >= M.CIF_CAP ? `au plafond : la DGF ne retient que 60 %` : `la DGF le retient jusqu’à 60 %`}</span>
     </article>
     <article class="card kpi">
       <span class="kpi-label">${icon('coins', 14)}Potentiel fiscal par habitant</span>
@@ -209,7 +211,7 @@ export function render({year}) {
       <h2 class="card-title">Ce qu’il faut retenir</h2>
       <ul>
         <li><b>${esc(pctTxt(per / dgf))} de la DGF ${y} vient de la péréquation</b> (${esc(fmt.short(per))}). Elle compense une richesse fiscale très faible : ${esc(eurH(pf))} de potentiel fiscal par habitant${pfAvg ? `, contre ${esc(eurH(pfAvg.value))} en moyenne pour les communautés d’agglomération` : ''}.</li>
-        <li><b>Un CIF de ${esc(pctTxt(cif))}</b>${cifAvg ? `, bien au-dessus de la moyenne des CA (${esc(pctTxt(cifAvg.value))})` : ''}. Le CIF multiplie la dotation : le préserver, c’est préserver la DGF.</li>
+        <li><b>Un CIF de ${esc(pctTxt(cif))}</b>${cifAvg ? `, bien au-dessus de la moyenne des CA (${esc(pctTxt(cifAvg.value))})` : ''}. ${cif >= M.CIF_CAP ? `Il dépasse le plafond de 60 % retenu pour la DGF : l’augmenter encore ne rapporte rien. L’enjeu est de <b>rester au-dessus de 60 %</b> (marge : ${esc(((cif - M.CIF_CAP) * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1}))} point${cif - M.CIF_CAP >= 0.02 ? 's' : ''}).` : `La DGF le retient jusqu’à 60 % : chaque point gagné d’ici là augmente la dotation.`}</li>
         <li><b>La population DGF a gagné ${esc(Math.round(pop - popFirst).toLocaleString('fr-FR'))} habitants depuis ${first}</b> (${esc(fmt.delta(pop / popFirst - 1))}). Le recensement de 2026 n’y est pas encore intégré : s’il est confirmé, il jouera à la hausse.</li>
         ${dgfPrev ? `<li><b>${esc(fmt.short(dgf - dgfPrev))} de plus qu’en ${y - 1}</b> (${esc(fmt.delta(dgf / dgfPrev - 1))}).</li>` : ''}
       </ul>

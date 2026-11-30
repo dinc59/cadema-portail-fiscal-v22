@@ -587,6 +587,8 @@ export function ofglSeries(variable, siren = CADEMA_SIREN) {
 export const ofglLastYear = () => ofgl().years.at(-1);
 
 /* ── Le CIF décortiqué ───────────────────────────────────────────── */
+/* Plafond du CIF pris en compte dans la dotation d'intercommunalité (depuis 2019). */
+export const CIF_CAP = 0.6;
 /* CIF = (ressources fiscales de la CADEMA − dépenses de transfert)
          ÷ (ressources fiscales de la CADEMA + celles des communes et syndicats).
    Les postes ci-dessous reconstituent le CIF publié à 0,4 point près. */
@@ -634,11 +636,13 @@ export function dgfDrivers(year) {
   const p1 = ofglValue('Population DGF', year), p0 = ofglValue('Population DGF', year - 1);
   const c1 = ofglValue('CIF', year), c0 = ofglValue('CIF', year - 1);
   if (![g1, g0, p1, p0, c1, c0].every(x => x > 0)) return null;
-  const total = Math.log(g1 / g0), lp = Math.log(p1 / p0), lc = Math.log(c1 / c0), d = g1 - g0;
+  /* Le CIF retenu pour la dotation est plafonné à 0,6 (art. L. 5211-29 CGCT) : au-delà, il ne joue plus. */
+  const e1 = Math.min(c1, CIF_CAP), e0 = Math.min(c0, CIF_CAP);
+  const total = Math.log(g1 / g0), lp = Math.log(p1 / p0), lc = Math.log(e1 / e0), d = g1 - g0;
   const share = x => total ? d * x / total : 0;
   const pop = share(lp), cif = share(lc);
   const adj = ['Garantie', 'Plafonnement', 'Ecrêtement'].some(v => ofglValue(v, year) || ofglValue(v, year - 1));
-  return {year, from: g0, to: g1, delta: d, pop, cif, other: d - pop - cif, popFrom: p0, popTo: p1, cifFrom: c0, cifTo: c1, adjusted: adj,
+  return {year, from: g0, to: g1, delta: d, pop, cif, other: d - pop - cif, popFrom: p0, popTo: p1, cifFrom: c0, cifTo: c1, effFrom: e0, effTo: e1, adjusted: adj,
     base: [ofglValue('Montant Dotation de base', year - 1), ofglValue('Montant Dotation de base', year)],
     perequation: [ofglValue('Montant Dotation de péréquation', year - 1), ofglValue('Montant Dotation de péréquation', year)]};
 }
