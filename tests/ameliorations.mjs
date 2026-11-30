@@ -35,7 +35,7 @@ window.grist = globalThis.grist = {docApi: {
 
 /* ── Modèle ── */
 const checks = M.rateChecks(new Date(2026, 10, 21));
-assert.deepEqual(checks.map(c => c.code), ['VM', 'VM', 'CFE', 'GEMAPI'], 'VM 2019 et 2021, plafond CFE, population DGF');
+assert.deepEqual(checks.map(c => c.code), ['VM', 'VM', 'CFE'], 'VM 2019 et 2021, plafond CFE (population DGF fournie par l’OFGL)');
 assert.equal(M.rateChecks(new Date(2026, 11, 2)).at(-1).code, 'Vote', 'après le 30 novembre, les taux encore « proposés » sont signalés');
 const s0 = M.simulate({TEOM: 17.4, TFPB: 6.71, TFPNB: 3.11, THRS: 11.21}, 2026);
 assert.ok(Math.abs(s0.gain - 6994870) < 5, `simulation des propositions = gains DGFiP (${s0.gain})`);
@@ -61,7 +61,7 @@ root.innerHTML = taux.render(ctx); taux.mount(root, ctx);
 assert.match(root.querySelector('[data-rate="CFE"].rate-card').textContent, /Inchangé/, 'CFE inchangé depuis 2016');
 assert.match(clean(root.querySelector('[data-rate="VM"].rate-card').textContent), /4 taux successifs/);
 const chk = clean(root.querySelector('#a-confirmer').textContent);
-assert.match(chk, /4 chiffres à confirmer/); assert.match(chk, /Plafond CFE : 18,94 %/); assert.match(chk, /18,62 %/); assert.match(chk, /POPULATION_DGF/);
+assert.match(chk, /3 chiffres à confirmer/); assert.match(chk, /Plafond CFE : 18,94 %/); assert.match(chk, /18,62 %/);
 const c2027 = {year: 2026, params: new URLSearchParams('tab=2027')};
 root.innerHTML = taux.render(c2027); taux.mount(root, c2027);
 const simTxt = () => clean(root.querySelector('#simulateur').textContent);

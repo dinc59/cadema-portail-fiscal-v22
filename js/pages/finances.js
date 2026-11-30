@@ -1,15 +1,16 @@
 import * as M from '../model.js';
 import { rows, act, fieldsFor } from '../grist.js';
 import { counted } from '../charts.js';
+import * as dot from './dotations.js';
 import { esc, attr, icon, fmt, badge, empty, openDrawer, closeDrawer, toast, field, select, formData, downloadCsv } from '../ui.js';
 
 export function render({year, params}) {
   const tab = ['dotations', 'recettes'].includes(params.get('tab')) ? params.get('tab') : 'budget';
-  const titles = {budget: 'Budgets et compte financier unique', recettes: `Recettes ${year} par budget`, dotations: 'Dotations et péréquation'};
+  const titles = {budget: 'Budgets et compte financier unique', recettes: `Recettes ${year} par budget`, dotations: 'Dotations et indicateurs de l’État'};
   const ledes = {
     budget: 'Résultats par budget et par section, tels qu’importés du CFU. Le rapprochement avec le grand livre est signalé ligne par ligne.',
     recettes: 'Les recettes suivies par le pôle fiscalité, rangées dans le budget qui les encaisse : principal, déchets, mobilité. Chaque montant indique son statut et sa source.',
-    dotations: 'Dotation globale de fonctionnement et fonds de péréquation intercommunal (FPIC), avec leur source.',
+    dotations: 'La DGF de la CADEMA depuis 2018, ce qui la fait évoluer (population, CIF, potentiel fiscal), la comparaison avec les intercommunalités de Mayotte et le FPIC. Données de l’OFGL (DGCL).',
   };
   return `
   <section class="ph">
@@ -26,7 +27,7 @@ export function render({year, params}) {
   <div class="toolbar"><nav class="tabs" aria-label="Sections">
     <a href="#/finances?tab=recettes" ${tab === 'recettes' ? 'aria-current="page"' : ''}>${icon('chart', 15)}Recettes par budget</a>
     <a href="#/finances" ${tab === 'budget' ? 'aria-current="page"' : ''}>${icon('wallet', 15)}Budget &amp; CFU</a>
-    <a href="#/finances?tab=dotations" ${tab === 'dotations' ? 'aria-current="page"' : ''}>${icon('landmark', 15)}Dotations</a>
+    <a href="#/finances?tab=dotations" ${tab === 'dotations' ? 'aria-current="page"' : ''}>${icon('landmark', 15)}Dotations &amp; indicateurs</a>
   </nav></div>
   ${tab === 'budget' ? budget(year) : tab === 'recettes' ? byBudget(year) : dotations(year)}`;
 }
@@ -83,21 +84,9 @@ function budget(year) {
 }
 
 function dotations(year) {
-  const dgf = rows('DGF_Detail');
   const fpic = rows('FPIC_Repartition').sort((a, b) => M.num(b.Exercice) - M.num(a.Exercice));
-  if (!dgf.length && !fpic.length) return `<article class="card">${empty('Aucune dotation saisie')}</article>`;
-  return `
-  <section class="grid g-3">
-    ${dgf.map(d => {
-      const pop = M.num(d.Population), amt = M.num(d.Montant);
-      return `<article class="card kpi">
-        <span class="kpi-label">${esc(M.text(d.Intitule))} · ${M.num(d.Exercice) ?? ''}</span>
-        <span class="kpi-value">${counted(amt, 'short', `fin-dgf-${d.id}`, esc(fmt.short(amt)))}</span>
-        <span class="kpi-meta">${pop ? `${esc(fmt.int(pop))} habitants · ${esc(fmt.eurc(amt / pop))} / hab.` : '&nbsp;'}</span>
-        <span class="kpi-meta muted">${esc(M.text(d.Source))}</span>
-      </article>`;
-    }).join('')}
-  </section>
+  return `${dot.render({year})}
+  ${fpic.length ? `<h2 class="section-h mt">${icon('coins', 16)}Fonds de péréquation intercommunal et communal (FPIC)</h2>` : ''}
   ${fpic.map(r => {
     const total = M.num(r.Total);
     const parts = [['EPCI (CADEMA)', M.num(r.Part_EPCI), 'var(--accent)'], ['Mamoudzou', M.num(r.Part_Mamoudzou), 'var(--s1)'], ['Dembéni', M.num(r.Part_Dembeni), 'var(--s4)']];
@@ -219,6 +208,7 @@ function flatTable(year) {
 }
 
 export function mount(root, ctx = {}) {
+  if (ctx.params?.get?.('tab') === 'dotations') dot.mount(root);
   root.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-rb-jump]')) { e.preventDefault(); e.target.click(); } });
   root.addEventListener('click', async e => {
     const b = e.target.closest('[data-fpic]');

@@ -1,6 +1,7 @@
 /* Lecture métier des tables. Fonctions pures : elles ne lisent que `rows()`
    et n'inventent aucune valeur — un montant absent reste absent. */
 import { rows, db } from './grist.js';
+import { OFGL } from './ofgl-data.js';
 
 /* Ordre fixe des produits = ordre fixe des couleurs (palette validée,
    jamais recyclée selon le rang). */
@@ -511,11 +512,67 @@ export function budgetOf(code) {
   return matchBudget(param(`BUDGET_${code}`)) || DEFAULT_BUDGET[code] || 'Principal';
 }
 
+/* ── Dotations et indicateurs (OFGL) ───────────────────────────────── */
+/* Fiche « dotations-gfp » de l'OFGL (données DGCL) : DGF, population DGF,
+   CIF, potentiel fiscal, bases… pour la CADEMA et les EPCI de Mayotte.
+   Une copie figée accompagne le portail ; un export plus récent importé
+   dans la table Grist OFGL_Dotations la remplace entièrement. */
+export const OFGL_TABLE = 'OFGL_Dotations';
+export const OFGL_COLUMNS = [{id: 'Siren', type: 'Text'}, {id: 'Collectivite', type: 'Text'}, {id: 'Exercice', type: 'Int'},
+  {id: 'Categorie', type: 'Text'}, {id: 'Variable', type: 'Text'}, {id: 'Unite', type: 'Text'}, {id: 'Valeur', type: 'Numeric'}];
+export const CADEMA_SIREN = '200060457';
+let ofglCache = {key: null, data: null};
+export function ofgl() {
+  const g = rows(OFGL_TABLE);
+  const key = g.length ? `g${g.length}:${g[0]?.id}:${g.at(-1)?.id}` : 'static';
+  if (ofglCache.key === key) return ofglCache.data;
+  let data;
+  if (g.length) {
+    const years = [...new Set(g.map(r => num(r.Exercice)).filter(Boolean))].sort((a, b) => a - b);
+    const by = new Map(), names = new Map();
+    for (const r of g) {
+      const sir = text(r.Siren), y = num(r.Exercice);
+      if (!sir || !y) continue;
+      if (!names.has(sir) || y === years.at(-1)) names.set(sir, text(r.Collectivite).replace(/\s*\(976\)$/, ''));
+      const k = `${sir}|${text(r.Variable)}`;
+      if (!by.has(k)) by.set(k, {cat: text(r.Categorie), variable: text(r.Variable), unit: text(r.Unite), values: {}});
+      by.get(k).values[y] = num(r.Valeur);
+    }
+    const varsOf = sir => [...by.entries()].filter(([k]) => k.startsWith(`${sir}|`)).map(([, v]) => ({...v, values: years.map(y => v.values[y] ?? null)}));
+    data = {years, fromGrist: true, source: 'Export OFGL importé dans Grist (table OFGL_Dotations)',
+      vars: varsOf(CADEMA_SIREN), peers: [...names.keys()].map(sir => ({siren: sir, name: names.get(sir), vars: varsOf(sir)}))};
+  } else {
+    const ys = OFGL.years;
+    const peerVars = p => Object.entries(p.v).map(([variable, values]) => ({cat: '', variable, unit: '', values}));
+    data = {years: ys, fromGrist: false, source: OFGL.source,
+      vars: OFGL.vars.map(([cat, variable, unit, values]) => ({cat, variable, unit, values})),
+      peers: OFGL.peers.map(p => ({siren: p.siren, name: p.name, vars: peerVars(p)}))};
+  }
+  ofglCache = {key, data};
+  return data;
+}
+/* Valeur d'une variable pour un exercice (CADEMA par défaut). */
+export function ofglValue(variable, year, siren = CADEMA_SIREN) {
+  const d = ofgl();
+  const list = siren === CADEMA_SIREN ? d.vars : d.peers.find(p => p.siren === siren)?.vars || [];
+  const v = list.find(x => x.variable === variable);
+  const i = d.years.indexOf(year);
+  return v && i >= 0 ? v.values[i] ?? null : null;
+}
+export function ofglSeries(variable, siren = CADEMA_SIREN) {
+  return ofgl().years.map(y => ({year: y, value: ofglValue(variable, y, siren)}));
+}
+export const ofglLastYear = () => ofgl().years.at(-1);
+
 /* DGF : si une ligne « Total » existe pour l'exercice, elle fait foi ;
-   sinon les lignes de l'exercice sont additionnées. */
+   sinon les lignes de l'exercice sont additionnées ; à défaut, la DGF
+   notifiée publiée par l'OFGL. */
 export function dgfTotal(year) {
   const list = rows('DGF_Detail').filter(r => num(r.Exercice) === year && num(r.Montant) !== null);
-  if (!list.length) return null;
+  if (!list.length) {
+    const o = ofglValue('Montant DGF', year);
+    return o === null ? null : {amount: o, source: 'OFGL (DGCL), DGF notifiée', lines: 1, fromOfgl: true};
+  }
   const total = list.find(r => /total/i.test(text(r.Intitule)));
   if (total) return {amount: num(total.Montant), source: text(total.Source), lines: 1};
   return {amount: list.reduce((s, r) => s + num(r.Montant), 0), source: [...new Set(list.map(r => text(r.Source)).filter(Boolean))].join(' · '), lines: list.length};
@@ -887,7 +944,11 @@ export const GEMAPI = {
 };
 export function gemapiPopulation() {
   const dgf = num(param('POPULATION_DGF'));
-  return dgf ? {value: dgf, label: 'population DGF notifiée', detail: '', fromGrist: true} : {...GEMAPI.population, fromGrist: false};
+  if (dgf) return {value: dgf, label: 'population DGF notifiée', detail: '', fromGrist: true};
+  /* Population DGF publiée par l'OFGL pour le dernier exercice connu. */
+  const y = ofglLastYear(), o = y ? ofglValue('Population DGF', y) : null;
+  if (o) return {value: o, label: `population DGF ${y} (OFGL)`, detail: '', fromGrist: true, year: y};
+  return {...GEMAPI.population, fromGrist: false};
 }
 export function gemapiCeiling() {
   const p = gemapiPopulation();

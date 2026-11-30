@@ -497,3 +497,33 @@ body.no-enter .siret-ok { animation: none; }
 .checks-card[open] .checks-more .ic { transform: rotate(180deg); }
 .checks-intro { padding: 0 20px 10px; }
 .tab-note { display: flex; align-items: center; gap: 6px; margin-top: 18px; font-size: 13px; }
+
+/* ── Dotations & indicateurs (OFGL) ───────────────────────────────── */
+.dot-hero { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.dot-hero .kpi-value { color: var(--accent); }
+.dot-kpis .kpi-label .ic { color: var(--accent); }
+.dot-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.dc-axis { stroke: var(--line); }
+.dc-per { fill: var(--accent); } .dc-base { fill: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
+.dc-g { cursor: default; } .dc-g:not(.on) rect.dc-per, .dc-g:not(.on) rect.dc-base { opacity: .72; } .dc-g:hover rect { opacity: 1; }
+.dc-v { font: 600 12px var(--font); fill: var(--ink); } .dc-y { font: 500 12px var(--font); fill: var(--ink-3); } .dc-g.on .dc-y { fill: var(--ink); font-weight: 700; }
+.dc-sw-per { background: var(--accent); } .dc-sw-base { background: color-mix(in srgb, var(--accent) 38%, var(--surface)); }
+.dot-why ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 12px; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.dot-why b { color: var(--ink); }
+.dot-peers tr.is-me td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.dot-peers td:nth-child(4) { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.dot-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.dot-bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.dot-all { padding: 0; } .dot-all-sum { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 20px; cursor: pointer; }
+.dot-all-sum::-webkit-details-marker { display: none; } .dot-all[open] .checks-more .ic { transform: rotate(180deg); }
+.dot-table td .sub { display: block; font-size: 11.5px; color: var(--ink-3); }
+.dot-table td:first-child { min-width: 260px; }
+.dot-source { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); }
+.dot-source .btn { margin-left: auto; }
+.section-h { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin-top: 28px; }
+/* Accueil : bandeau dotations */
+.home-dot { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) auto; gap: 18px; align-items: center; padding: 16px 20px; text-decoration: none; color: inherit; }
+.home-dot .hd-main { display: flex; align-items: center; gap: 14px; } .home-dot .hd-big > span:first-child { white-space: nowrap; }
+.home-dot .hd-k { display: grid; gap: 2px; } .home-dot .hd-k span { font-size: 12.5px; color: var(--ink-3); } .home-dot .hd-k b { font-size: 20px; font-family: var(--serif); font-weight: 560; }
+.home-dot .hd-big b { font-size: 26px; color: var(--accent); }
+@media (max-width: 900px) { .home-dot { grid-template-columns: 1fr 1fr; } .home-dot .hd-main { grid-column: 1 / -1; } .home-dot > .kpi-link { display: none; } }

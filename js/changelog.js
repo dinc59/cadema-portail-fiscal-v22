@@ -3,6 +3,16 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.26', date: '2026-11-30', title: 'Dotations de l’État : la DGF depuis 2018',
+    summary: 'DGF, population DGF, CIF et potentiel fiscal de la CADEMA de 2018 à 2026, d’après l’OFGL, avec la comparaison des intercommunalités de Mayotte.',
+    items: [
+      {tag: 'Nouveau', text: 'Finances › Dotations & indicateurs : la DGF année par année (dotation de base et péréquation), ce qui la fait évoluer, les cinq intercommunalités de Mayotte côte à côte, les bases retenues par la DGCL et toutes les données de la fiche, repliées.', href: '#/finances?tab=dotations'},
+      {tag: 'Nouveau', text: 'Accueil : un bandeau DGF avec sa courbe depuis 2018, la population DGF, le CIF et le potentiel fiscal par habitant.', href: '#/'},
+      {tag: 'Corrigé', text: 'GEMAPI : le plafond se calcule désormais sur la population DGF 2026 publiée (108 029 habitants), soit 4 321 160 € et une marge de 1 026 971 €. Le chiffre précédent reposait sur le recensement INSEE 2026, pas encore intégré à la DGF.', href: '#/taux?tab=gemapi'},
+      {tag: 'Amélioré', text: 'La DGF apparaît dans les recettes par budget même sans saisie dans DGF_Detail. Un nouvel export CSV de l’OFGL se charge en un clic pour mettre les chiffres à jour.'},
+    ],
+  },
+  {
     id: '22.25', date: '2026-11-23', title: 'FPIC dans la grille des états fiscaux',
     summary: 'La grille des documents suit désormais la notification FPIC à la place de l’EDAC.',
     items: [

@@ -109,6 +109,8 @@ export function render({year, app}) {
     </a>
   </section>
 
+  ${dotBand(year)}
+
   <section class="grid g-main mt">
     <article class="card traj-card" data-traj-card data-view="${view}">
       <div class="card-head">
@@ -185,6 +187,26 @@ export function render({year, app}) {
       <a class="link mt" style="display:inline-flex" href="#/pilotage?tab=plans">Ouvrir le plan ${icon('arrow', 14)}</a>
     </article>
   </section>`;
+}
+
+/* Bandeau des dotations de l'État (OFGL) : DGF et ce qui la détermine. */
+function dotBand(year) {
+  const d = M.ofgl();
+  if (!d.years.length) return '';
+  const y = d.years.includes(year) ? year : d.years.at(-1);
+  const dgf = M.ofglValue('Montant DGF', y), prev = M.ofglValue('Montant DGF', y - 1);
+  const pop = M.ofglValue('Population DGF', y), cif = M.ofglValue('CIF', y), pf = M.ofglValue('Potentiel fiscal/habitant', y);
+  const s = M.ofglSeries('Montant DGF');
+  if (dgf === null) return '';
+  return `<a class="card home-dot mt" href="#/finances?tab=dotations">
+    <span class="hd-main"><span class="hd-k hd-big"><span>DGF ${y} (dotations de l’État)</span><b>${esc(fmt.short(dgf))}</b>
+      <span>${prev ? `${deltaPill(dgf / prev - 1, `par rapport à ${y - 1}`)} vs ${y - 1}` : ''}</span></span>
+      <span class="kpi-spark" data-tip="${attr(`<b>DGF notifiée</b><br>${s.map(p => `${p.year} <span class="tip-v">${esc(fmt.short(p.value))}</span>`).join('<br>')}`)}">${spark(s.map(p => p.value), {color: 'var(--accent)', mark: s.findIndex(p => p.year === y), area: true, w: 150, h: 44})}</span></span>
+    <span class="hd-k"><span>Population DGF</span><b>${pop ? esc(Math.round(pop).toLocaleString('fr-FR')) : '—'}</b></span>
+    <span class="hd-k"><span>Intégration fiscale (CIF)</span><b>${cif !== null ? esc((cif * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1})) + ' %' : '—'}</b></span>
+    <span class="hd-k"><span>Potentiel fiscal / hab.</span><b>${pf !== null ? esc(Math.round(pf).toLocaleString('fr-FR')) + ' €' : '—'}</b></span>
+    <span class="kpi-link">${icon('up', 16)}</span>
+  </a>`;
 }
 
 export const planTone = s => ({'Réalisé': 'good', 'En cours': 'info', 'À sécuriser': 'warn', 'Abandonné': 'neutral'}[s] || 'accent');
