@@ -6,7 +6,7 @@ import { author, render as rerender } from '../main.js';
 import { openImport, terrainStats } from './cfe-import.js';
 
 const STATUS = ['Définitif', 'Notifié', 'Renseigné', 'Prévision'];
-const statusTone = s => ({'Définitif': 'good', 'Notifié': 'good', 'Renseigné': 'info', 'Prévision': 'warn'}[s] || 'neutral');
+const statusTone = s => ({'Définitif': 'good', 'Notifié': 'good', 'Renseigné': 'info', 'Prévision': 'warn', 'OFGL': 'accent'}[s] || 'neutral');
 const dc = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
 const filled = v => v !== null && v !== undefined && v !== '';
 /* Taux : la colonne est libre dans Grist (0,325 — 32,5 — « 32,5 % »). */

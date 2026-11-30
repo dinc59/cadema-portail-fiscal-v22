@@ -3,6 +3,14 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.27', date: '2026-11-30', title: 'Recettes complétées depuis 2018',
+    summary: 'Les produits fiscaux non saisis sont repris des données publiées par l’État (OFGL) : la trajectoire de l’Accueil remonte à 2018.',
+    items: [
+      {tag: 'Amélioré', text: 'CFE, TEOM, fraction de TVA (ex-CVAE), TASCOM et IFER : quand un exercice n’est pas saisi dans Grist, le portail reprend le produit retenu par la DGCL (fiche de dotation de l’année suivante). Ces montants portent l’étiquette « OFGL » ; une saisie dans Recettes les remplace.', href: '#/recettes'},
+      {tag: 'Amélioré', text: 'Accueil : la trajectoire des produits fiscaux couvre 2018 à 2025. Le versement mobilité n’est pas dans les données de l’État : il reste à saisir.', href: '#/'},
+    ],
+  },
+  {
     id: '22.26', date: '2026-11-30', title: 'Dotations de l’État : la DGF depuis 2018',
     summary: 'DGF, population DGF, CIF et potentiel fiscal de la CADEMA de 2018 à 2026, d’après l’OFGL, avec la comparaison des intercommunalités de Mayotte.',
     items: [

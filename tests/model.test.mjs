@@ -32,6 +32,7 @@ db.tables = {
     {id:2, Titre:'1259 2025', Type_Document:'1259', Exercice:2025},
   ],
 };
+db.tables.OFGL_Dotations = []; /* sans données OFGL : seules les saisies du jeu d'essai comptent */
 const by = Object.fromEntries(M.revenueByBudget(2025).map(b => [b.key, b]));
 // Principal : CFE 1000 + IFER 50 + DGF 1000 (somme, pas de ligne Total en 2025) ; COMP, TASCOM, FPIC inconnus
 // + GEMAPI : produit voté de référence (3 294 189 € en 2025, 1 350 550 € en 2024)
@@ -154,6 +155,15 @@ assert.equal(M.rateFor('TEOM', 2027).origin, 'grist');
 assert.equal(M.rateHistory('THRS', 2027).at(-1).rate, 10, 'un vote différent de la proposition l’emporte');
 const sumGains = Object.values(M.PROPOSAL_GAINS).reduce((a, b) => a + b, 0);
 assert.equal(sumGains, 6994870, 'total des recettes nouvelles du document');
+delete db.tables.OFGL_Dotations;
+// Produits OFGL : la fiche N donne les produits N − 1 ; une saisie Taxes l'emporte ; un zéro n'est pas repris
+const keep = db.tables.Taxes; db.tables.Taxes = [{id: 9, Code: 'TEOM', Exercice: 2025, Produit: 123, Statut: 'Définitif'}];
+assert.equal(M.taxCell('TEOM', 2025).amount, 123); assert.equal(M.taxCell('TEOM', 2024).amount, 7689101); assert.equal(M.taxCell('TEOM', 2024).fromOfgl, true);
+assert.equal(M.taxCell('TEOM', 2020), null, 'TEOM EPCI à zéro avant 2022 : pas repris');
+assert.equal(M.taxCell('COMP', 2021).amount, 1658498, 'CVAE avant sa suppression'); assert.equal(M.taxCell('COMP', 2023).amount, 1796334);
+assert.equal(M.taxCell('VM', 2020), null, 'pas de VM dans la fiche OFGL');
+assert.ok(M.taxYears().includes(2018) && M.taxYears().includes(2025));
+db.tables.Taxes = keep;
 // GEMAPI : référence, puis saisie Grist prioritaire ; 2027 non arrêté
 db.tables.Taxes = [];
 assert.equal(M.gemapiProduct(2024).amount, 1350550); assert.equal(M.gemapiProduct(2027), null);

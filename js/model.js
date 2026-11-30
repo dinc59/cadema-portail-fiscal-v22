@@ -64,7 +64,7 @@ export function taxCell(code, year) {
   const matches = rows('Taxes').filter(r => text(r.Code).toUpperCase() === code && num(r.Exercice) === year);
   if (!matches.length) {
     const p = rows('Produits_Recettes').find(r => text(r.Code_Produit).toUpperCase() === code && num(r.Exercice) === year);
-    if (!p) return null;
+    if (!p) return ofglProduct(code, year);
     const amount = num(p.Realise) ?? num(p.Prevision);
     return amount === null ? null : {amount, status: 'Renseigné', source: text(p.Source), rowId: null, dupes: 0, fromProduits: true};
   }
@@ -111,6 +111,8 @@ export function taxYears() {
   const set = new Set();
   for (const r of rows('Taxes')) if (num(r.Exercice) > 2000) set.add(num(r.Exercice));
   for (const r of rows('Produits_Recettes')) if (num(r.Exercice) > 2000) set.add(num(r.Exercice));
+  /* Exercices couverts par les produits OFGL (N − 1 de chaque fiche de dotation). */
+  for (const y of ofgl().years) if (TAXES.some(t => ofglProduct(t.code, y - 1))) set.add(y - 1);
   return [...set].sort((a, b) => a - b);
 }
 
@@ -513,6 +515,24 @@ export function budgetOf(code) {
 }
 
 /* ── Dotations et indicateurs (OFGL) ───────────────────────────────── */
+/* Produits fiscaux retenus par la DGCL : la fiche de dotation de l'exercice N
+   reprend les produits de N − 1 (ex. DGF 2026 → TEOM 2025). Ils comblent
+   les exercices non saisis dans Grist ; une saisie dans Taxes l'emporte.
+   Un zéro n'est pas repris : c'est le plus souvent une donnée absente. */
+export const OFGL_PRODUCTS = {
+  CFE: [['Produit CFE EPCI', 'CFE']],
+  TEOM: [['TEOM EPCI', 'TEOM']],
+  COMP: [['Produit net de TVA EPCI - compensation CVAE', 'fraction de TVA'], ['Produit CVAE', 'CVAE, avant sa suppression']],
+  TASCOM: [['Produit TASCOM', 'TASCOM']],
+  IFER: [['Produit des IFER', 'IFER']],
+};
+export function ofglProduct(code, year) {
+  for (const [variable, what] of OFGL_PRODUCTS[code] || []) {
+    const v = ofglValue(variable, year + 1);
+    if (v) return {amount: v, status: 'OFGL', source: `OFGL (DGCL) : ${what} ${year} retenue pour la DGF ${year + 1}`, rowId: null, dupes: 0, fromOfgl: true};
+  }
+  return null;
+}
 /* Fiche « dotations-gfp » de l'OFGL (données DGCL) : DGF, population DGF,
    CIF, potentiel fiscal, bases… pour la CADEMA et les EPCI de Mayotte.
    Une copie figée accompagne le portail ; un export plus récent importé
@@ -523,11 +543,13 @@ export const OFGL_COLUMNS = [{id: 'Siren', type: 'Text'}, {id: 'Collectivite', t
 export const CADEMA_SIREN = '200060457';
 let ofglCache = {key: null, data: null};
 export function ofgl() {
+  /* Dès que la table existe dans Grist, elle fait foi, même vide. */
+  const inGrist = db.tables[OFGL_TABLE] !== undefined;
   const g = rows(OFGL_TABLE);
-  const key = g.length ? `g${g.length}:${g[0]?.id}:${g.at(-1)?.id}` : 'static';
+  const key = inGrist ? `g${g.length}:${g[0]?.id}:${g.at(-1)?.id}` : 'static';
   if (ofglCache.key === key) return ofglCache.data;
   let data;
-  if (g.length) {
+  if (inGrist) {
     const years = [...new Set(g.map(r => num(r.Exercice)).filter(Boolean))].sort((a, b) => a - b);
     const by = new Map(), names = new Map();
     for (const r of g) {
