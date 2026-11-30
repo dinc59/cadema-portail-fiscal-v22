@@ -41,6 +41,109 @@ function dgfChart(years, active) {
     }).join('')}</svg>`;
 }
 
+
+/* ── DGF décortiquée : cascade de l'année précédente à l'année ─────── */
+function waterfall(d) {
+  const W = 680, H = 210, top = 22, bottom = 40, ch = H - top - bottom;
+  const steps = [
+    {label: `DGF ${d.year - 1}`, start: 0, end: d.from, kind: 'total'},
+    {label: 'Population', start: d.from, end: d.from + d.pop, kind: 'step'},
+    {label: 'CIF', start: d.from + d.pop, end: d.from + d.pop + d.cif, kind: 'step'},
+    {label: 'Autres effets', start: d.from + d.pop + d.cif, end: d.to, kind: 'step'},
+    {label: `DGF ${d.year}`, start: 0, end: d.to, kind: 'total'},
+  ];
+  const lo = Math.min(...steps.map(x => Math.min(x.start, x.end)).filter((v, i) => steps[i].kind === 'step')) * 0.97;
+  const min = Math.max(0, Math.min(lo, d.from * 0.8)), max = Math.max(d.to, d.from) * 1.02;
+  const sy = v => top + ch - (v - min) / (max - min) * ch;
+  const gw = W / steps.length, bw = Math.min(86, gw - 28);
+  return `<svg class="dot-chart wf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Évolution de la DGF par effet">
+    <line x1="0" x2="${W}" y1="${top + ch}" y2="${top + ch}" class="dc-axis"/>
+    ${steps.map((st, i) => {
+      const x = i * gw + (gw - bw) / 2, a = st.kind === 'total' ? min : st.start, b = st.end;
+      const y = sy(Math.max(a, b)), h = Math.max(2, Math.abs(sy(a) - sy(b)));
+      const v = st.kind === 'total' ? st.end : st.end - st.start;
+      const cls = st.kind === 'total' ? 'wf-tot' : v >= 0 ? 'wf-up' : 'wf-down';
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="3" class="${cls}"/>
+        ${i < steps.length - 1 ? `<line x1="${(x + bw).toFixed(1)}" x2="${((i + 1) * gw + (gw - bw) / 2).toFixed(1)}" y1="${sy(st.end).toFixed(1)}" y2="${sy(st.end).toFixed(1)}" class="wf-link"/>` : ''}
+        <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="dc-v">${st.kind === 'total' ? '' : v >= 0 ? '+ ' : '− '}${esc(fmt.short(Math.abs(v)))}</text>
+        <text x="${(x + bw / 2).toFixed(1)}" y="${H - 18}" text-anchor="middle" class="dc-y">${esc(st.label)}</text>`;
+    }).join('')}</svg>`;
+}
+
+function dgfCard(y) {
+  const d = M.dgfDrivers(y);
+  if (!d) return '';
+  const ys = M.ofgl().years.filter(x => x > M.ofgl().years[0]);
+  const hist = ys.map(M.dgfDrivers).filter(Boolean);
+  const pts = v => `${(v * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1})} %`;
+  const sgn = v => `${v >= 0 ? '+ ' : '− '}${fmt.short(Math.abs(v))}`;
+  return `<article class="card mt" id="dgf-decortiquee">
+    <div class="card-head"><div><p class="card-eyebrow">La DGF décortiquée</p><h2>${esc(sgn(d.delta))} entre ${y - 1} et ${y} : d’où ça vient ?</h2>
+      <p class="card-sub">La dotation se calcule par habitant et elle est multipliée par le CIF. La hausse se répartit donc entre l’effet population, l’effet CIF et le reste.</p></div></div>
+    <div class="card-body dot-split">
+      <div>${waterfall(d)}</div>
+      <ul class="dot-facts">
+        <li><span class="sw wf-sw-pop"></span><b>Population : ${esc(sgn(d.pop))}</b><span>${esc(Math.round(d.popFrom).toLocaleString('fr-FR'))} → ${esc(Math.round(d.popTo).toLocaleString('fr-FR'))} habitants DGF (${esc(fmt.delta(d.popTo / d.popFrom - 1))}). Le recensement de 2026 n’y est pas encore.</span></li>
+        <li><span class="sw wf-sw-cif"></span><b>CIF : ${esc(sgn(d.cif))}</b><span>${esc(pts(d.cifFrom))} → ${esc(pts(d.cifTo))}. Le détail du CIF est juste en dessous.</span></li>
+        <li><span class="sw wf-sw-oth"></span><b>Autres effets : ${esc(sgn(d.other))}</b><span>Écart de potentiel fiscal et de revenu avec la moyenne, valeur nationale du point, garanties ou plafonnements.</span></li>
+        <li class="muted">Dotation de base ${esc(fmt.short(d.base[0]))} → ${esc(fmt.short(d.base[1]))} · péréquation ${esc(fmt.short(d.perequation[0]))} → ${esc(fmt.short(d.perequation[1]))}.</li>
+      </ul>
+    </div>
+    <details class="dot-more"><summary>Toutes les années ${icon('chevron', 14)}</summary>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th>Année</th><th class="num">DGF</th><th class="num">Évolution</th><th class="num">Effet population</th><th class="num">Effet CIF</th><th class="num">Autres effets</th></tr></thead>
+        <tbody>${hist.map(h => `<tr${h.year === y ? ' class="is-me"' : ''}><td class="strong">${h.year}${h.adjusted ? ' <span class="muted" data-tip="Garantie, plafonnement ou écrêtement cette année-là ou la précédente : lecture plus fragile">*</span>' : ''}</td><td class="num">${esc(fmt.short(h.to))}</td>
+          <td class="num">${pill(h.to / h.from - 1)}</td><td class="num">${esc(sgn(h.pop))}</td><td class="num">${esc(sgn(h.cif))}</td><td class="num">${esc(sgn(h.other))}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="muted dot-note">Décomposition en ordre de grandeur (méthode logarithmique) : population et CIF se multiplient, leurs effets ne s’additionnent pas exactement. * Année avec garantie, plafonnement ou écrêtement.</p>
+    </details>
+  </article>`;
+}
+
+/* ── Le CIF expliqué ──────────────────────────────────────────────── */
+function cifCard(y) {
+  const b = M.cifBreakdown(y), dr = M.cifDrivers(y);
+  if (!b) return '';
+  const avg = lastKnown('CIF moyen des CA (FPU)', y);
+  const max = b.den;
+  const seg = (list, cls) => list.map(x => `<span class="${cls}" style="flex:${x.amount}" data-tip="${attr(`<b>${esc(x.label)}</b> · ${esc(fmt.eur(x.amount))}`)}"></span>`).join('');
+  const hist = M.ofglSeries('CIF').filter(p => p.value !== null);
+  const W = 520, H = 170, xs = i => 24 + i / (hist.length - 1) * (W - 48);
+  const vals = [...hist.map(p => p.value), avg?.value].filter(v => v != null);
+  const mn = Math.max(0, Math.min(...vals) - 0.06), mx = Math.max(...vals) + 0.05;
+  const ys = v => H - 26 - (v - mn) / (mx - mn) * (H - 46);
+  const pts2 = v => `${(v * 100).toLocaleString('fr-FR', {maximumFractionDigits: 1})} pt`;
+  return `<article class="card mt" id="cif">
+    <div class="card-head"><div><p class="card-eyebrow">Le coefficient d’intégration fiscale</p><h2>CIF ${y} : ${esc(pctTxt(b.published ?? b.computed))}</h2>
+      <p class="card-sub">Il mesure la part de la fiscalité du territoire que lève la CADEMA plutôt que ses communes, déduction faite de ce qu’elle leur reverse. Plus il est haut, plus la DGF est forte.</p></div></div>
+    <div class="card-body">
+      <div class="cif-formula">
+        <div class="cif-row"><span class="cif-l">Ressources de la CADEMA<br><small>moins les transferts aux communes</small></span>
+          <span class="cif-bar" style="width:${(b.num / max * 100).toFixed(1)}%">${seg(b.epci, 'cif-e')}<span class="cif-t" style="flex:0"></span></span><b class="num">${esc(fmt.short(b.num))}</b></div>
+        <div class="cif-div">÷</div>
+        <div class="cif-row"><span class="cif-l">Ressources du territoire<br><small>CADEMA + communes et syndicats</small></span>
+          <span class="cif-bar" style="width:100%">${seg(b.epci, 'cif-e')}${seg(b.communes, 'cif-c')}</span><b class="num">${esc(fmt.short(b.den))}</b></div>
+        <div class="cif-eq">= <b>${esc(pctTxt(b.computed))}</b>${b.published !== null && Math.abs(b.computed - b.published) > 0.001 ? ` <span class="muted">(publié : ${esc(pctTxt(b.published))})</span>` : ''}</div>
+        <div class="legend"><span><span class="sw cif-sw-e"></span>Fiscalité de la CADEMA ${esc(fmt.short(b.epciTotal))}</span><span><span class="sw cif-sw-c"></span>Fiscalité des communes et syndicats ${esc(fmt.short(b.communesTotal))}</span><span>Transferts déduits ${esc(fmt.short(b.transfers))}</span></div>
+      </div>
+      <div class="dot-split mt">
+        ${dr ? `<div><p class="menu-label">Ce qui l’a fait bouger depuis ${y - 1} (${dr.change >= 0 ? '+' : '−'} ${esc(pts2(Math.abs(dr.change)))})</p>
+          <ul class="cif-drivers">${dr.list.slice(0, 6).map(x => `<li><span class="cif-dv ${x.effect >= 0 ? 'up' : 'down'}">${x.effect >= 0 ? '+' : '−'} ${esc(pts2(Math.abs(x.effect)))}</span>
+            <span class="row-main"><b>${esc(x.label)} ${x.side === 'Communes' ? '(communes)' : '(CADEMA)'}</b><span>${esc(fmt.short(x.from))} → ${esc(fmt.short(x.to))}${x.side === 'Communes' ? (x.to < x.from ? ' : les communes lèvent moins, la part de la CADEMA monte' : ' : les communes lèvent plus, la part de la CADEMA baisse') : x.v === 'Dépenses de transfert' ? (x.to < x.from ? ' : moins de reversements, le CIF monte' : ' : plus de reversements, le CIF baisse') : ''}</span></span></li>`).join('')}</ul></div>` : ''}
+        <div><p class="menu-label">Évolution depuis ${hist[0]?.year}</p>
+          <svg class="dot-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="CIF par année">
+            ${avg ? `<line x1="0" x2="${W}" y1="${ys(avg.value).toFixed(1)}" y2="${ys(avg.value).toFixed(1)}" class="cif-avg"/><text x="${W - 4}" y="${(ys(avg.value) + 16).toFixed(1)}" text-anchor="end" class="dc-y">moyenne des CA ${esc(pctTxt(avg.value))}</text>` : ''}
+            <polyline points="${hist.map((p, i) => `${xs(i).toFixed(1)},${ys(p.value).toFixed(1)}`).join(' ')}" class="cif-line"/>
+            ${hist.map((p, i) => `<circle cx="${xs(i).toFixed(1)}" cy="${ys(p.value).toFixed(1)}" r="${p.year === y ? 5 : 3}" class="cif-dot" data-tip="${attr(`<b>${p.year}</b> · ${esc(pctTxt(p.value))}`)}"/>
+              <text x="${xs(i).toFixed(1)}" y="${(ys(p.value) - 10).toFixed(1)}" text-anchor="middle" class="dc-v cif-lbl">${esc((p.value * 100).toFixed(0))}</text>
+              <text x="${xs(i).toFixed(1)}" y="${H - 4}" text-anchor="middle" class="dc-y">${String(p.year).slice(2)}</text>`).join('')}
+          </svg>
+          <p class="muted dot-note">Attention : une hausse due à une baisse des ressources des communes ou des reversements n’est pas forcément durable. Si elles remontent, le CIF et la DGF redescendent.</p></div>
+      </div>
+    </div>
+  </article>`;
+}
+
 export function render({year}) {
   const d = M.ofgl();
   if (!d.years.length) return `<article class="card card-pad">Aucune donnée OFGL.</article>`;
@@ -112,6 +215,9 @@ export function render({year}) {
       </ul>
     </article>
   </section>
+
+  ${dgfCard(y)}
+  ${cifCard(y)}
 
   <article class="card mt">
     <div class="card-head"><div><p class="card-eyebrow">Mayotte</p><h2>Les ${peers.length} intercommunalités de l’île en ${y}</h2>

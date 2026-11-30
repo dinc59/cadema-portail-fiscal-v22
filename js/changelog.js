@@ -3,6 +3,14 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.28', date: '2026-11-30', title: 'La DGF et le CIF décortiqués',
+    summary: 'D’où vient la hausse de la DGF (population, CIF, autres effets) et comment se calcule le CIF, poste par poste.',
+    items: [
+      {tag: 'Nouveau', text: 'Dotations › La DGF décortiquée : une cascade de la DGF de l’an dernier à celle de l’année, avec l’effet population, l’effet CIF et les autres effets, et le même calcul pour chaque année depuis 2019.', href: '#/finances?tab=dotations'},
+      {tag: 'Nouveau', text: 'Dotations › Le CIF expliqué : la formule en image (ressources de la CADEMA moins les transferts, divisées par celles du territoire), les postes qui l’ont fait bouger en points, et son évolution face à la moyenne des agglomérations.', href: '#/finances?tab=dotations'},
+    ],
+  },
+  {
     id: '22.27', date: '2026-11-30', title: 'Recettes complétées depuis 2018',
     summary: 'Les produits fiscaux non saisis sont repris des données publiées par l’État (OFGL) : la trajectoire de l’Accueil remonte à 2018.',
     items: [

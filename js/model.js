@@ -586,6 +586,63 @@ export function ofglSeries(variable, siren = CADEMA_SIREN) {
 }
 export const ofglLastYear = () => ofgl().years.at(-1);
 
+/* ── Le CIF décortiqué ───────────────────────────────────────────── */
+/* CIF = (ressources fiscales de la CADEMA − dépenses de transfert)
+         ÷ (ressources fiscales de la CADEMA + celles des communes et syndicats).
+   Les postes ci-dessous reconstituent le CIF publié à 0,4 point près. */
+export const CIF_EPCI = [
+  ['Produit CFE EPCI', 'CFE'], ['TEOM EPCI', 'TEOM'], ['REOM EPCI', 'REOM'], ['Produit FB EPCI', 'Foncier bâti'], ['Produit FNB EPCI', 'Foncier non bâti'],
+  ['Produit TH (THRS depuis 2022) EPCI', 'Taxe d’habitation'], ['Redevance assainissement', 'Redevance assainissement'],
+  ['Produit net de TVA EPCI - compensation CVAE', 'Fraction de TVA (ex-CVAE)'], ['Produit CVAE', 'CVAE'], ['Produit TASCOM', 'TASCOM'], ['Produit des IFER', 'IFER'],
+  ['PSR compensation CFE dans le cadre du pacte productif', 'Compensation CFE (locaux industriels)'], ['PSR compensation FB dans le cadre du pacte productif', 'Compensation FB (locaux industriels)'],
+  ['DCRTP', 'DCRTP'], ['Produit TAFNB', 'TAFNB'], ['Produit net de TVA EPCI - compensation THRP', 'Fraction de TVA (ex-TH)'],
+];
+export const CIF_COMMUNES = [
+  ['Produit FB Communes et syndicats', 'Foncier bâti'], ['Produit FNB Communes et syndicats', 'Foncier non bâti'], ['Produit TH (THRS après 2022) Communes et syndicats', 'Taxe d’habitation'],
+  ['TEOM Communes et syndicats', 'TEOM'], ['REOM Communes et syndicats', 'REOM'], ['Redevance assainissement Communes et syndicats', 'Redevance assainissement'],
+  ['PSR FB locaux industriels communes et syndicats', 'Compensation FB (locaux industriels)'], ['Produits CFE Communes et syndicats', 'CFE'], ['Produit des IFER Communes et syndicats', 'IFER'],
+  ['Produit TASCOM Communes et syndicats', 'TASCOM'], ['PSR CFE locaux industriels communes et syndicats', 'Compensation CFE (locaux industriels)'], ['Produit CVAE Communes et syndicats', 'CVAE'], ['Produit TAFNB Communes et syndicats', 'TAFNB'],
+];
+export function cifBreakdown(year, override = {}) {
+  const val = v => override[v] ?? (ofglValue(v, year) || 0);
+  const epci = CIF_EPCI.map(([v, l]) => ({v, label: l, amount: val(v)})).filter(x => x.amount);
+  const communes = CIF_COMMUNES.map(([v, l]) => ({v, label: l, amount: val(v)})).filter(x => x.amount);
+  const e = epci.reduce((s, x) => s + x.amount, 0), c = communes.reduce((s, x) => s + x.amount, 0), t = val('Dépenses de transfert');
+  if (!e) return null;
+  return {year, epci, communes, epciTotal: e, communesTotal: c, transfers: t, num: e - t, den: e + c,
+    computed: (e - t) / (e + c), published: ofglValue('CIF', year)};
+}
+/* Ce qui a fait bouger le CIF d'une année sur l'autre : pour chaque poste,
+   l'écart obtenu en le remettant à sa valeur de l'année précédente. */
+export function cifDrivers(year) {
+  const now = cifBreakdown(year), prev = cifBreakdown(year - 1);
+  if (!now || !prev) return null;
+  const vars = [...CIF_EPCI.map(([v, l]) => [v, l, 'CADEMA']), ...CIF_COMMUNES.map(([v, l]) => [v, l, 'Communes']), ['Dépenses de transfert', 'Dépenses de transfert', 'CADEMA']];
+  const list = vars.map(([v, label, side]) => {
+    const a = ofglValue(v, year) || 0, b = ofglValue(v, year - 1) || 0;
+    if (a === b) return null;
+    const effect = now.computed - cifBreakdown(year, {[v]: b}).computed;
+    return {v, label, side, from: b, to: a, effect};
+  }).filter(x => x && Math.abs(x.effect) >= 0.001).sort((x, y) => Math.abs(y.effect) - Math.abs(x.effect));
+  return {now, prev, change: (now.published ?? now.computed) - (prev.published ?? prev.computed), list};
+}
+/* La DGF d'une année sur l'autre, répartie entre l'effet population, l'effet
+   CIF et le reste (potentiel fiscal, revenu, valeur nationale du point,
+   garanties, plafonnements) : décomposition logarithmique, en ordre de grandeur. */
+export function dgfDrivers(year) {
+  const g1 = ofglValue('Montant DGF', year), g0 = ofglValue('Montant DGF', year - 1);
+  const p1 = ofglValue('Population DGF', year), p0 = ofglValue('Population DGF', year - 1);
+  const c1 = ofglValue('CIF', year), c0 = ofglValue('CIF', year - 1);
+  if (![g1, g0, p1, p0, c1, c0].every(x => x > 0)) return null;
+  const total = Math.log(g1 / g0), lp = Math.log(p1 / p0), lc = Math.log(c1 / c0), d = g1 - g0;
+  const share = x => total ? d * x / total : 0;
+  const pop = share(lp), cif = share(lc);
+  const adj = ['Garantie', 'Plafonnement', 'Ecrêtement'].some(v => ofglValue(v, year) || ofglValue(v, year - 1));
+  return {year, from: g0, to: g1, delta: d, pop, cif, other: d - pop - cif, popFrom: p0, popTo: p1, cifFrom: c0, cifTo: c1, adjusted: adj,
+    base: [ofglValue('Montant Dotation de base', year - 1), ofglValue('Montant Dotation de base', year)],
+    perequation: [ofglValue('Montant Dotation de péréquation', year - 1), ofglValue('Montant Dotation de péréquation', year)]};
+}
+
 /* DGF : si une ligne « Total » existe pour l'exercice, elle fait foi ;
    sinon les lignes de l'exercice sont additionnées ; à défaut, la DGF
    notifiée publiée par l'OFGL. */
