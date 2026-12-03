@@ -48,7 +48,7 @@ function welcome() {
       <p class="ph-lede">DGF, DGD, FPIC, FCTVA, compensations fiscales, dotations d’investissement : chaque arrêté de la préfecture qui touche les ressources de la CADEMA a sa fiche, avec sa publication au recueil des actes administratifs, son montant, sa source et son original en pièce jointe.</p>
       <div class="btn-row"><button class="btn btn-primary" data-arr-create="seed">${icon('table', 16)}Créer la table et importer les ${M.ARR_SEED.length} actes connus</button>
         <button class="btn" data-arr-create="empty">Créer une table vide</button></div>
-      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Actes importés : l’arrêté 2026-SG-1068 (DGD) du recueil du 2 décembre 2026, les deux compensations de CFE 2026 (réf. ADR 197, montant annuel) et le FPIC 2026 (montant de presse, à vérifier).</p></div>
+      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Actes importés : l’arrêté 2026-SG-1068 (DGD) du recueil du 2 décembre 2026, les deux compensations de CFE 2026 (arrêtés 2026-SG-426 et 2026-SG-427) et le FPIC 2026 (arrêté 2026-SG-635).</p></div>
     <div class="arr-hero-demo" aria-hidden="true">${[...M.ARR_SEED.filter(s => s.Date_Arrete), {Numero: 'à rechercher', Date_Arrete: '2026-04-05', Objet: 'Notification de la DGF 2026'}, {Numero: 'à rechercher', Date_Arrete: '2026-06-15', Objet: 'Répartition du FPIC 2026'}].map(s => {
       const d = new Date(`${s.Date_Arrete}T00:00:00`);
       return `<div class="arr-row is-demo"><span class="date-tile"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('fr-FR', {month: 'short'}))}</span></span>
@@ -88,9 +88,9 @@ export function render() {
   </div>` : ''}
   ${fix.length ? `<div class="dupe-note card arr-fix">
     <span class="check-ic tone-warn">${icon('alert', 16)}</span>
-    <span class="row-main"><b>${fix.length} compensation${fix.length > 1 ? 's' : ''} de CFE enregistrée${fix.length > 1 ? 's' : ''} avec le montant mensuel</b>
-      <span>${esc(fix.map(f => `${fmt.eur(f.seed._mensuel)} → ${fmt.eur(f.seed.Montant)} sur l’année`).join(' · '))}</span></span>
-    <button class="btn btn-sm btn-primary" data-arr-fix>${icon('check', 14)}Passer au montant annuel</button>
+    <span class="row-main"><b>${fix.length} ligne${fix.length > 1 ? 's' : ''} à mettre à jour d’après les arrêtés officiels</b>
+      <span>${esc(fix.map(f => `${f.seed.Numero} : ${fmt.eur(M.num(f.row.Montant) ?? 0)} → ${fmt.eur(f.seed.Montant)}`).join(' · '))}</span></span>
+    <button class="btn btn-sm btn-primary" data-arr-fix>${icon('check', 14)}Mettre à jour</button>
   </div>` : ''}
   ${missing.length ? `<div class="dupe-note card arr-import">
     <span class="check-ic tone-info">${icon('download', 16)}</span>
@@ -333,11 +333,14 @@ async function purgeOut(btn) {
 async function fixMonthly(btn) {
   const fix = M.arretesToFix();
   if (!fix.length) return;
-  const undo = fix.map(f => ['UpdateRecord', M.ARR_TABLE, f.rowId, fieldsFor(M.ARR_TABLE, {Montant: f.row.Montant ?? null, Objet: f.row.Objet ?? null, Notes: f.row.Notes ?? null})]);
+  /* Champs repris de l'arrêté ; le suivi, l'original et les liens saisis restent. */
+  const KEYS = ['Numero', 'Date_Arrete', 'Objet', 'Categorie', 'Montant', 'Autorite', 'Service', 'Notes'];
+  const fresh = s => ({...Object.fromEntries(KEYS.map(k => [k, s[k]])), Date_Arrete: M.toGristDate(new Date(`${s.Date_Arrete}T00:00:00`))});
+  const undo = fix.map(f => ['UpdateRecord', M.ARR_TABLE, f.rowId, fieldsFor(M.ARR_TABLE, Object.fromEntries(KEYS.map(k => [k, f.row[k] ?? null])))]);
   btn.disabled = true;
   try {
-    await act(fix.map(f => ['UpdateRecord', M.ARR_TABLE, f.rowId, fieldsFor(M.ARR_TABLE, {Montant: f.seed.Montant, Objet: f.seed.Objet, Notes: f.seed.Notes, Derniere_MAJ: M.nowSeconds()})]));
-    toast('Montants annuels enregistrés', 'ok', {action: 'Annuler', timeout: 9000, onAction: async () => {
+    await act(fix.map(f => ['UpdateRecord', M.ARR_TABLE, f.rowId, fieldsFor(M.ARR_TABLE, {...fresh(f.seed), Derniere_MAJ: M.nowSeconds()})]));
+    toast(`${fix.length} arrêté${fix.length > 1 ? 's' : ''} mis à jour`, 'ok', {action: 'Annuler', timeout: 9000, onAction: async () => {
       try { await act(undo); toast('Correction annulée', 'info'); } catch (err) { toast(err.message, 'error'); }
     }});
   } catch (err) { toast(err.message, 'error'); btn.disabled = false; }

@@ -3,11 +3,20 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
-    id: '22.32', date: '2026-12-03', title: 'FPIC 2026 et compensations de CFE sur l’année',
-    summary: 'La part de la CADEMA au FPIC 2026 rejoint l’onglet Arrêtés (« à vérifier »), et les compensations de CFE passent au montant annuel.',
+    id: '22.33', date: '2026-12-03', title: 'Arrêtés officiels : compensations de CFE et FPIC',
+    summary: 'Les compensations de CFE et le FPIC 2026 reprennent les montants des arrêtés de la préfecture.',
+    items: [
+      {tag: 'Corrigé', text: 'Compensations de CFE 2026 : arrêtés 2026-SG-426 (abattement de 50 %, 132 229 €) et 2026-SG-427 (hors zone d’activité économique, 115 071 €) du 24 juin 2026. Versement en six mensualités, de juillet à décembre : les 264 456 € et 230 136 € de la version 22.32 étaient faux.', href: '#/documents?tab=arretes'},
+      {tag: 'Amélioré', text: 'FPIC 2026 : l’arrêté 2026-SG-635 du 28 août 2026 confirme 1 283 928 € pour la CADEMA, en quatre mensualités de 320 982 € de septembre à décembre.', href: '#/documents?tab=arretes'},
+      {tag: 'Amélioré', text: 'Une table déjà créée propose la mise à jour en un clic (numéro, date, montant, notes), avec annulation. Le suivi et l’original joint sont conservés.', href: '#/documents?tab=arretes'},
+    ],
+  },
+  {
+    id: '22.32', date: '2026-12-03', title: 'FPIC 2026 dans les arrêtés',
+    summary: 'La part de la CADEMA au FPIC 2026 rejoint l’onglet Arrêtés.',
     items: [
       {tag: 'Nouveau', text: 'FPIC 2026 : 1 283 928 € pour la CADEMA (44 % des 2 914 083 € attribués aux cinq intercommunalités), d’après deux arrêtés du 28 août 2026 cités par la presse. Montant à confirmer sur l’arrêté ; numéro et publication au RAA à compléter dans la fiche.', href: '#/documents?tab=arretes'},
-      {tag: 'Corrigé', text: 'Compensations de CFE : 22 038 € et 19 178 € étaient les douzièmes d’octobre. Les montants de l’année sont 264 456 € (abattement de 50 %) et 230 136 € (hors zone d’activité). Une table déjà créée propose la correction en un clic.', href: '#/documents?tab=arretes'},
+      {tag: 'Corrigé', text: 'Compensations de CFE : 22 038 € et 19 178 € sont des mensualités, pas le montant de l’année. Montants exacts : voir la version 22.33.', href: '#/documents?tab=arretes'},
       {tag: 'Amélioré', text: 'Veille : « FPIC » se coche. Restent à rechercher : DGF, FCTVA et dotations d’investissement.', href: '#/documents?tab=arretes'},
     ],
   },

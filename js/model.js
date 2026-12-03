@@ -1082,26 +1082,29 @@ export const arretesReady = () => db.tables[ARR_TABLE] !== undefined;
 /* Recueil provisoire du 2 décembre 2026 (veille du pôle, dossier partiel) :
    sur ses cinq actes, un seul relève des dotations ou de la fiscalité. */
 export const ARR_RECUEIL = {
-  date: '2026-12-02', label: 'Recueil des arrêtés 2026 (veille du 2 décembre), comptabilité et presse',
-  limits: 'Recherche ciblée, non exhaustive : les recueils non indexés et les notifications individuelles non publiées ne sont pas couverts. Les notices ne constituent pas des justificatifs comptables. Les deux compensations de CFE (réf. ADR 197) sont reconstituées à partir du douzième d’octobre enregistré en comptabilité (montant annuel = 12 douzièmes) ; leur arrêté reste à retrouver. Le FPIC 2026 vient de la presse et reste à vérifier sur l’arrêté. Les autres actes du recueil (mandatement d’office, circulation Caribus, commission environnement) ne relèvent pas de la fiscalité ni des dotations.',
+  date: '2026-12-02', label: 'Recueil des arrêtés 2026 (veille du 2 décembre) et arrêtés originaux transmis',
+  limits: 'Recherche ciblée, non exhaustive : les recueils non indexés et les notifications individuelles non publiées ne sont pas couverts. Les notices ne constituent pas des justificatifs comptables. Les arrêtés 2026-SG-426, 2026-SG-427 (compensations de CFE) et 2026-SG-635 (FPIC) proviennent des originaux scannés transmis au pôle. Les autres actes du recueil (mandatement d’office, circulation Caribus, commission environnement) ne relèvent pas de la fiscalité ni des dotations.',
 };
 export const ARR_SEED = [
   {Numero: '2026-SG-1068', Date_Arrete: '2026-11-13', Objet: 'Dotation générale de décentralisation (DGD) — documents d’urbanisme 2026', Categorie: 'Dotation',
     Sens: 'Recette', Montant: 7000, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: 'Direction des relations avec les collectivités locales',
     Reference: 'R06-2026-11-13-00003', RAA: 'RAA n° 219 du 18/11/2026', Pages: '40 à 42', Source_URL: 'https://politique.pappers.fr/commune/document/d8d2f186557f725d886f000f4dac5843',
     Suivi: 'Encaissement à vérifier', Notes: 'Versement unique. Original intégral dans le recueil du 2 décembre 2026 (pages 3 à 5).'},
-  {Numero: 'ADR 197', Date_Arrete: null, Objet: 'Compensation de l’abattement de 50 % de CFE (EPCI) — 2026', Categorie: 'Fiscalité',
-    Sens: 'Recette', Montant: 264456, _mensuel: 22038, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: '',
+  {Numero: '2026-SG-426', Date_Arrete: '2026-06-24', Objet: 'Compensation de l’abattement de 50 % de CFE (EPCI) — 2026', Categorie: 'Fiscalité',
+    Sens: 'Recette', Montant: 132229, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: 'Direction des relations avec les collectivités locales',
     Reference: '', RAA: '', Pages: '', Source_URL: '',
-    Suivi: 'À vérifier', Notes: 'Compensation fiscale versée par douzièmes de 22 038,00 € (ligne comptable « PREFECTURE MAYOTTE — 2026 — adr 197 cfe abattemt 50% epci 10/2026 ») : 264 456 € sur l’année (12 × 22 038 €). Montant annuel à confirmer sur la notification (arrondis possibles) ; arrêté et date à retrouver.'},
-  {Numero: 'ADR 197', Date_Arrete: null, Objet: 'Compensation de la CFE hors zone d’activité économique — 2026', Categorie: 'Fiscalité',
-    Sens: 'Recette', Montant: 230136, _mensuel: 19178, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: '',
+    Suivi: 'Encaissement à vérifier', Notes: 'Arrêté du 24 juin 2026 (art. 1499 du CGI). 132 229 € versés en six mensualités : 22 039 € en juillet, puis 22 038 € d’août à décembre. Compte 4651100000 – CDR COL7701000. Montants définitifs de la DRFiP du 2 juin 2026 ; 989 207 € pour l’ensemble des EPCI. En comptabilité : réf. ADR 197 (« cfe abattemt 50% epci »).',
+    _legacy: [['ADR 197', 22038], ['ADR 197', 264456]]},
+  {Numero: '2026-SG-427', Date_Arrete: '2026-06-24', Objet: 'Compensation de la CFE hors zone d’activité économique — 2026', Categorie: 'Fiscalité',
+    Sens: 'Recette', Montant: 115071, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: 'Direction des relations avec les collectivités locales',
     Reference: '', RAA: '', Pages: '', Source_URL: '',
-    Suivi: 'À vérifier', Notes: 'Compensation fiscale versée par douzièmes de 19 178,00 € (ligne comptable « PREFECTURE MAYOTTE — 2026 — adr 197 cfe hors zone activite eco ») : 230 136 € sur l’année (12 × 19 178 €). Montant annuel à confirmer sur la notification (arrondis possibles) ; arrêté et date à retrouver.'},
-  {Numero: '', Date_Arrete: '2026-08-28', Objet: 'Fonds de péréquation des ressources intercommunales et communales (FPIC) 2026 — part de la CADEMA', Categorie: 'Péréquation',
-    Sens: 'Recette', Montant: 1283928, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: '',
-    Reference: '', RAA: '', Pages: '', Source_URL: 'https://www.linfokwezi.fr/plus-de-61-millions-deuros-redistribues-aux-collectivites-de-mayotte-grace-au-fpic/',
-    Suivi: 'À vérifier', Notes: 'D’après la presse (L’info Kwezi, 7 septembre 2026), non vérifié à la source : deux arrêtés du 28 août 2026 répartissent le FPIC 2026 ; 2 914 083 € reviennent aux cinq intercommunalités, dont 1 283 928 € pour la CADEMA (44 %), versés en quatre mensualités de septembre à décembre. Numéro d’arrêté et publication au RAA à retrouver.'},
+    Suivi: 'Encaissement à vérifier', Notes: 'Arrêté du 24 juin 2026 (art. 1647 D du CGI). 115 071 € versés en six mensualités : 19 181 € en juillet, puis 19 178 € d’août à décembre. Compte 4651100000 – CDR COL0301000. 527 541 € pour l’ensemble des EPCI. En comptabilité : réf. ADR 197 (« cfe hors zone activite eco »).',
+    _legacy: [['ADR 197', 19178], ['ADR 197', 230136]]},
+  {Numero: '2026-SG-635', Date_Arrete: '2026-08-28', Objet: 'Fonds de péréquation des ressources intercommunales et communales (FPIC) 2026 — part de la CADEMA', Categorie: 'Péréquation',
+    Sens: 'Recette', Montant: 1283928, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: 'Direction des relations avec les collectivités locales',
+    Reference: '', RAA: '', Pages: '', Source_URL: '',
+    Suivi: 'Encaissement à vérifier', Notes: 'Arrêté du 28 août 2026, période septembre à décembre (note DGCL du 7 août 2026). 1 283 928 € versés en quatre mensualités de 320 982 €, de septembre à décembre, à compter de la notification. 2 914 083 € pour l’ensemble des EPCI. Compte 4651200000 – CDR COL6301000.',
+    _legacy: [['', 1283928]]},
 ];
 /* Les notifications de l'année encore à trouver dans les RAA. */
 export const ARR_WATCH = [
@@ -1129,14 +1132,18 @@ export function arretesOutOfScope() { return allArretes().filter(a => !a.inScope
 /* Arrêtés du recueil qui ne sont pas encore dans la table (même numéro). */
 export function arretesToImport() {
   const have = new Set(rows(ARR_TABLE).map(r => arrKey(r.Numero, r.Montant)));
-  return ARR_SEED.filter(s => !have.has(arrKey(s.Numero, s.Montant)) && !(s._mensuel && have.has(arrKey(s.Numero, s._mensuel))));
+  return ARR_SEED.filter(s => !have.has(arrKey(s.Numero, s.Montant)) && !(s._legacy || []).some(([n, v]) => have.has(arrKey(n, v))));
 }
 const arrKey = (n, v) => `${normNum(n)}|${num(v) ?? ''}`;
-/* Lignes créées en 22.31 avec le douzième au lieu du montant annuel. */
+/* Lignes importées par une version précédente (22.31 à 22.32 : référence
+   comptable ADR 197, montant mensuel ou multiplié par 12, FPIC sans numéro)
+   qui correspondent désormais à un arrêté officiel. */
 export function arretesToFix() {
-  const out = [];
-  for (const s of ARR_SEED.filter(x => x._mensuel)) {
-    const r = rows(ARR_TABLE).find(x => arrKey(x.Numero, x.Montant) === arrKey(s.Numero, s._mensuel));
+  const out = [], all = rows(ARR_TABLE);
+  for (const s of ARR_SEED.filter(x => x._legacy)) {
+    if (all.some(x => arrKey(x.Numero, x.Montant) === arrKey(s.Numero, s.Montant))) continue;
+    const keys = new Set(s._legacy.map(([n, v]) => arrKey(n, v)));
+    const r = all.find(x => keys.has(arrKey(x.Numero, x.Montant)) && !out.some(o => o.rowId === x.id));
     if (r) out.push({rowId: r.id, seed: s, row: r});
   }
   return out;
