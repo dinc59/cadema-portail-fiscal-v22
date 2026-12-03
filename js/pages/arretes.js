@@ -48,7 +48,7 @@ function welcome() {
       <p class="ph-lede">DGF, DGD, FPIC, FCTVA, compensations fiscales, dotations d’investissement : chaque arrêté de la préfecture qui touche les ressources de la CADEMA a sa fiche, avec sa publication au recueil des actes administratifs, son montant, sa source et son original en pièce jointe.</p>
       <div class="btn-row"><button class="btn btn-primary" data-arr-create="seed">${icon('table', 16)}Créer la table et importer les ${M.ARR_SEED.length} actes connus</button>
         <button class="btn" data-arr-create="empty">Créer une table vide</button></div>
-      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Actes importés : l’arrêté 2026-SG-1068 (DGD) du recueil du 2 décembre 2026 et les deux compensations de CFE d’octobre 2026 (réf. ADR 197).</p></div>
+      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Actes importés : l’arrêté 2026-SG-1068 (DGD) du recueil du 2 décembre 2026, les deux compensations de CFE 2026 (réf. ADR 197, montant annuel) et le FPIC 2026 (montant de presse, à vérifier).</p></div>
     <div class="arr-hero-demo" aria-hidden="true">${[...M.ARR_SEED.filter(s => s.Date_Arrete), {Numero: 'à rechercher', Date_Arrete: '2026-04-05', Objet: 'Notification de la DGF 2026'}, {Numero: 'à rechercher', Date_Arrete: '2026-06-15', Objet: 'Répartition du FPIC 2026'}].map(s => {
       const d = new Date(`${s.Date_Arrete}T00:00:00`);
       return `<div class="arr-row is-demo"><span class="date-tile"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('fr-FR', {month: 'short'}))}</span></span>
@@ -66,6 +66,7 @@ export function render() {
   const withOrig = all.filter(hasOriginal).length;
   const toCheck = all.filter(a => /vérifier/.test(a.suivi)).length;
   const missing = M.arretesToImport();
+  const fix = M.arretesToFix();
   const watch = M.arretesWatch(all);
   const toFind = watch.filter(w => !w.found.length).length;
   const cats = M.ARR_CATEGORIES.filter(c => all.some(a => a.category === c.key));
@@ -84,6 +85,12 @@ export function render() {
     <span class="row-main"><b>${out.length} arrêté${out.length > 1 ? 's' : ''} hors fiscalité et dotations dans la table</b>
       <span>${esc(out.map(o => o.numero || o.objet).join(' · '))} — masqué${out.length > 1 ? 's' : ''} ici.</span></span>
     <button class="btn btn-sm" data-arr-purge>${icon('trash', 14)}Les retirer de la table</button>
+  </div>` : ''}
+  ${fix.length ? `<div class="dupe-note card arr-fix">
+    <span class="check-ic tone-warn">${icon('alert', 16)}</span>
+    <span class="row-main"><b>${fix.length} compensation${fix.length > 1 ? 's' : ''} de CFE enregistrée${fix.length > 1 ? 's' : ''} avec le montant mensuel</b>
+      <span>${esc(fix.map(f => `${fmt.eur(f.seed._mensuel)} → ${fmt.eur(f.seed.Montant)} sur l’année`).join(' · '))}</span></span>
+    <button class="btn btn-sm btn-primary" data-arr-fix>${icon('check', 14)}Passer au montant annuel</button>
   </div>` : ''}
   ${missing.length ? `<div class="dupe-note card arr-import">
     <span class="check-ic tone-info">${icon('download', 16)}</span>
@@ -323,6 +330,19 @@ async function purgeOut(btn) {
   } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
 }
 
+async function fixMonthly(btn) {
+  const fix = M.arretesToFix();
+  if (!fix.length) return;
+  const undo = fix.map(f => ['UpdateRecord', M.ARR_TABLE, f.rowId, fieldsFor(M.ARR_TABLE, {Montant: f.row.Montant ?? null, Objet: f.row.Objet ?? null, Notes: f.row.Notes ?? null})]);
+  btn.disabled = true;
+  try {
+    await act(fix.map(f => ['UpdateRecord', M.ARR_TABLE, f.rowId, fieldsFor(M.ARR_TABLE, {Montant: f.seed.Montant, Objet: f.seed.Objet, Notes: f.seed.Notes, Derniere_MAJ: M.nowSeconds()})]));
+    toast('Montants annuels enregistrés', 'ok', {action: 'Annuler', timeout: 9000, onAction: async () => {
+      try { await act(undo); toast('Correction annulée', 'info'); } catch (err) { toast(err.message, 'error'); }
+    }});
+  } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+}
+
 function exportCsv() {
   const list = filtered(M.arretes());
   downloadCsv(`arretes-cadema-${new Date().toLocaleDateString('fr-CA')}.csv`,
@@ -348,6 +368,8 @@ export function mount(root, params) {
   root.addEventListener('click', e => {
     const cr = e.target.closest('[data-arr-create]');
     if (cr) { createTable(cr, cr.dataset.arrCreate === 'seed'); return; }
+    const fx = e.target.closest('[data-arr-fix]');
+    if (fx) { fixMonthly(fx); return; }
     const pg = e.target.closest('[data-arr-purge]');
     if (pg) { purgeOut(pg); return; }
     const imp = e.target.closest('[data-arr-import]');

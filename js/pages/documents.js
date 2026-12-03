@@ -101,7 +101,7 @@ function arretesCard() {
   return `<a class="card arr-link" href="#/documents?tab=arretes">
     <span class="arr-link-ic">${icon('landmark', 20)}</span>
     <span class="row-main"><b>Arrêtés : fiscalité et dotations</b>
-      <span>${ready ? `${list.length} arrêté${list.length > 1 ? 's' : ''} (DGF, DGD, FPIC, compensations…) · ${orig} original${orig > 1 ? 'aux' : ''} joint${orig > 1 ? 's' : ''} sur ${list.length}${toCheck ? ` · ${toCheck} à vérifier` : ''}` : `DGF, DGD, FPIC, FCTVA, compensations : ${M.ARR_SEED.length} actes connus (DGD, compensations de CFE) sont prêts à être importés`}</span></span>
+      <span>${ready ? `${list.length} arrêté${list.length > 1 ? 's' : ''} (DGF, DGD, FPIC, compensations…) · ${orig} original${orig > 1 ? 'aux' : ''} joint${orig > 1 ? 's' : ''} sur ${list.length}${toCheck ? ` · ${toCheck} à vérifier` : ''}` : `DGF, DGD, FPIC, FCTVA, compensations : ${M.ARR_SEED.length} actes connus (DGD, compensations de CFE, FPIC) sont prêts à être importés`}</span></span>
     <span class="btn btn-sm${ready ? '' : ' btn-primary'}">${ready ? 'Ouvrir' : 'Importer'} ${icon('arrow', 14)}</span>
   </a>`;
 }

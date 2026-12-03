@@ -28,8 +28,10 @@ const show = (c = ctx) => { root.innerHTML = page.render(c); page.mount(root, c)
 const dr = () => document.querySelector('[role="dialog"]');
 
 /* Périmètre : seul l'arrêté DGD du recueil relève de la fiscalité ou des dotations. */
-assert.deepEqual(M.ARR_SEED.map(s => s.Numero), ['2026-SG-1068', 'ADR 197', 'ADR 197']);
-assert.deepEqual(M.ARR_SEED.map(s => s.Montant), [7000, 22038, 19178]);
+assert.deepEqual(M.ARR_SEED.map(s => s.Numero), ['2026-SG-1068', 'ADR 197', 'ADR 197', '']);
+assert.deepEqual(M.ARR_SEED.map(s => s.Montant), [7000, 264456, 230136, 1283928]);
+assert.equal(M.ARR_SEED[1].Montant, 12 * 22038); assert.equal(M.ARR_SEED[2].Montant, 12 * 19178);
+assert.equal(M.ARR_SEED[3].Categorie, 'Péréquation'); assert.equal(M.ARR_SEED[3].Suivi, 'À vérifier');
 assert.ok(M.arrInScope('Dotation') && M.arrInScope('Péréquation') && M.arrInScope('Fiscalité'));
 assert.ok(M.arrInScope('Dotation & recette'), 'libellé de la première version ramené à « Dotation »');
 assert.ok(!M.arrInScope('Mandatement d’office') && !M.arrInScope('Réglementation') && !M.arrInScope('Gouvernance'));
@@ -45,22 +47,23 @@ assert.match(t, /2026-SG-1068 \(DGD\)/); assert.match(t, /compensations de CFE/)
 root.querySelector('[data-arr-create="seed"]').click(); await wait(80);
 assert.equal(sent[0][0], 'AddTable'); assert.equal(sent[0][1], 'Arretes');
 assert.ok(sent[0][2].some(c => c.id === 'Fichier' && c.type === 'Attachments'));
-assert.equal(sent[1][0], 'BulkAddRecord'); assert.equal(sent[1][2].length, 3);
-assert.deepEqual(sent[1][3].Date_Arrete.map(v => v === null), [false, true, true], 'pas de date inventée');
-assert.equal(M.arretes().length, 3);
+assert.equal(sent[1][0], 'BulkAddRecord'); assert.equal(sent[1][2].length, 4);
+assert.deepEqual(sent[1][3].Date_Arrete.map(v => v === null), [false, true, true, false], 'pas de date inventée');
+assert.equal(M.arretes().length, 4);
 const dgd = M.arretes().find(x => x.numero === '2026-SG-1068');
 assert.equal(dgd.numero, '2026-SG-1068'); assert.equal(dgd.montant, 7000); assert.equal(dgd.category, 'Dotation'); assert.equal(dgd.date.getDate(), 13);
 
 show();
 t = clean(root.textContent);
-assert.match(t, /3 arrêtés de fiscalité et de dotations/);
-assert.match(t, /Montants notifiés/); assert.match(t, /48 k€/);
+assert.match(t, /4 arrêtés de fiscalité et de dotations/);
+assert.match(t, /Montants notifiés/); assert.match(t, /1,8 M€/);
 assert.doesNotMatch(t, /Dépenses imposées/);
 assert.doesNotMatch(clean(root.querySelector('.arr-list').textContent), /Mandatement|Caribus|commission/);
-assert.match(t, /Notifications à rechercher ?4 ?\/ ?5/);
+assert.match(t, /Notifications à rechercher ?3 ?\/ ?5/);
+assert.equal(M.arretesWatch().find(w => w.key === 'FPIC').found.length, 1);
 assert.equal(M.arretesWatch().find(w => w.key === 'Compensations').found.length, 2);
 assert.equal(M.arretesWatch().find(w => w.key === 'FCTVA').found.length, 0);
-assert.equal(root.querySelectorAll('.arr-row').length, 3);
+assert.equal(root.querySelectorAll('.arr-row').length, 4);
 assert.equal(root.querySelector('.arr-import'), null); assert.equal(root.querySelector('.arr-out'), null);
 
 /* Fiche : faits, source, suivi de l'encaissement. */
@@ -79,13 +82,13 @@ document.querySelector('[data-close]').click(); await wait(250);
 const legacy = [{Numero: '2026-SG-072', Objet: 'Mandatement d’office — collecte des déchets', Categorie: 'Mandatement d’office', Sens: 'Dépense', Montant: 646146.48},
   {Numero: '2026-SG-865', Objet: 'Composition de la commission environnement et patrimoine', Categorie: 'Gouvernance'}];
 for (const l of legacy) { const id = next++; store.Arretes.push({id, ...l}); db.tables.Arretes.push({id, ...l}); }
-assert.equal(M.arretes().length, 3); assert.equal(M.arretesOutOfScope().length, 2);
+assert.equal(M.arretes().length, 4); assert.equal(M.arretesOutOfScope().length, 2);
 show();
 assert.match(clean(root.querySelector('.arr-out').textContent), /2 arrêtés hors fiscalité et dotations/);
-assert.equal(root.querySelectorAll('.arr-row').length, 3);
+assert.equal(root.querySelectorAll('.arr-row').length, 4);
 root.querySelector('[data-arr-purge]').click(); await wait(30);
 document.querySelector('.modal [data-v="1"]').click(); await wait(80);
-assert.equal(M.arretesOutOfScope().length, 0); assert.equal(store.Arretes.length, 3);
+assert.equal(M.arretesOutOfScope().length, 0); assert.equal(store.Arretes.length, 4);
 [...document.querySelectorAll('.toast-act')].at(-1).click(); await wait(80);
 assert.equal(M.arretesOutOfScope().length, 2, 'annulation : les lignes reviennent');
 
@@ -111,8 +114,8 @@ document.querySelector('[data-close]').click(); await wait(250);
 
 /* Onglet des pièces : encadré d'accès aux arrêtés. */
 show({year: 2026, params: new URLSearchParams()});
-assert.match(clean(root.textContent), /Arrêtés : fiscalité et dotations 4/);
-assert.match(clean(root.querySelector('.arr-link').textContent), /4 arrêtés/);
+assert.match(clean(root.textContent), /Arrêtés : fiscalité et dotations 5/);
+assert.match(clean(root.querySelector('.arr-link').textContent), /5 arrêtés/);
 
 const comp = store.Arretes.filter(r => r.Numero === 'ADR 197').map(r => r.id);
 store.Arretes = store.Arretes.filter(r => r.Numero !== 'ADR 197'); db.tables.Arretes = db.tables.Arretes.filter(r => r.Numero !== 'ADR 197');
@@ -122,6 +125,22 @@ assert.match(clean(root.querySelector('.arr-import').textContent), /2 arrêtés 
 root.querySelector('[data-arr-import]').click(); await wait(80);
 assert.equal(M.arretesToImport().length, 0); assert.equal(M.arretes().filter(x => x.numero === 'ADR 197').length, 2);
 assert.ok(comp.length === 2);
+
+/* Table créée en 22.31 avec les douzièmes : pas de doublon, correction proposée. */
+for (const s of M.ARR_SEED.filter(x => x._mensuel)) store.Arretes = store.Arretes.filter(r => r.Montant !== s.Montant);
+db.tables.Arretes = structuredClone(store.Arretes);
+for (const [mens, obj] of [[22038, 'Compensation de l’abattement de 50 % de CFE (EPCI) — octobre 2026'], [19178, 'Compensation de la CFE hors zone d’activité économique — octobre 2026']]) {
+  const id = next++; const r = {id, Numero: 'ADR 197', Objet: obj, Categorie: 'Fiscalité', Sens: 'Recette', Montant: mens, Suivi: 'En cours'}; store.Arretes.push(r); db.tables.Arretes.push({...r});
+}
+assert.equal(M.arretesToImport().length, 0, 'les lignes mensuelles ne déclenchent pas de nouvel import');
+assert.equal(M.arretesToFix().length, 2);
+show();
+assert.match(clean(root.querySelector('.arr-fix').textContent), /22 038 € → 264 456 € sur l’année/);
+root.querySelector('[data-arr-fix]').click(); await wait(80);
+assert.equal(M.arretesToFix().length, 0);
+const fixed = M.arretes().filter(x => x.numero === 'ADR 197').map(x => x.montant).sort((p, q) => p - q);
+assert.deepEqual(fixed, [230136, 264456]);
+assert.ok(M.arretes().filter(x => x.numero === 'ADR 197').every(x => x.suivi === 'En cours'), 'le suivi saisi est conservé');
 
 assert.deepEqual(errors, []);
 console.log('arretes: ok');
