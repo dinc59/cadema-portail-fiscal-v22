@@ -3,6 +3,14 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.31', date: '2026-12-03', title: 'Compensations de CFE dans les arrêtés',
+    summary: 'Les deux compensations de CFE d’octobre 2026 versées par la préfecture rejoignent l’onglet Arrêtés.',
+    items: [
+      {tag: 'Nouveau', text: 'Compensation de l’abattement de 50 % de CFE (EPCI) : 22 038,00 € ; compensation de la CFE hors zone d’activité économique : 19 178,00 €. Réf. ADR 197, octobre 2026, relevées en comptabilité ; l’arrêté et la date exacte restent à retrouver.', href: '#/documents?tab=arretes'},
+      {tag: 'Amélioré', text: 'Veille : « Compensations fiscales » se coche désormais avec ces deux lignes. Si la table existe déjà, un bandeau propose de les ajouter.', href: '#/documents?tab=arretes'},
+    ],
+  },
+  {
     id: '22.30', date: '2026-12-03', title: 'Arrêtés de fiscalité et de dotations',
     summary: 'Documents a un second onglet : les arrêtés de la préfecture qui touchent les ressources de la CADEMA, avec leur original.',
     items: [

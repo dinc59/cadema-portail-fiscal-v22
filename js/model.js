@@ -1082,21 +1082,29 @@ export const arretesReady = () => db.tables[ARR_TABLE] !== undefined;
 /* Recueil provisoire du 2 décembre 2026 (veille du pôle, dossier partiel) :
    sur ses cinq actes, un seul relève des dotations ou de la fiscalité. */
 export const ARR_RECUEIL = {
-  date: '2026-12-02', label: 'Recueil des arrêtés 2026 — veille du 2 décembre 2026',
-  limits: 'Recherche ciblée, non exhaustive : les recueils non indexés et les notifications individuelles non publiées ne sont pas couverts. Les notices ne constituent pas des justificatifs comptables. Les autres actes du recueil (mandatement d’office, circulation Caribus, commission environnement) ne relèvent pas de la fiscalité ni des dotations.',
+  date: '2026-12-02', label: 'Recueil des arrêtés 2026 (veille du 2 décembre) et comptabilité 2026',
+  limits: 'Recherche ciblée, non exhaustive : les recueils non indexés et les notifications individuelles non publiées ne sont pas couverts. Les notices ne constituent pas des justificatifs comptables. Les deux compensations de CFE (réf. ADR 197) viennent des recettes 2026 enregistrées en comptabilité ; leur arrêté reste à retrouver. Les autres actes du recueil (mandatement d’office, circulation Caribus, commission environnement) ne relèvent pas de la fiscalité ni des dotations.',
 };
 export const ARR_SEED = [
   {Numero: '2026-SG-1068', Date_Arrete: '2026-11-13', Objet: 'Dotation générale de décentralisation (DGD) — documents d’urbanisme 2026', Categorie: 'Dotation',
     Sens: 'Recette', Montant: 7000, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: 'Direction des relations avec les collectivités locales',
     Reference: 'R06-2026-11-13-00003', RAA: 'RAA n° 219 du 18/11/2026', Pages: '40 à 42', Source_URL: 'https://politique.pappers.fr/commune/document/d8d2f186557f725d886f000f4dac5843',
     Suivi: 'Encaissement à vérifier', Notes: 'Versement unique. Original intégral dans le recueil du 2 décembre 2026 (pages 3 à 5).'},
+  {Numero: 'ADR 197', Date_Arrete: null, Objet: 'Compensation de l’abattement de 50 % de CFE (EPCI) — octobre 2026', Categorie: 'Fiscalité',
+    Sens: 'Recette', Montant: 22038, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: '',
+    Reference: '', RAA: '', Pages: '', Source_URL: '',
+    Suivi: 'À vérifier', Notes: 'Compensation fiscale relevée en comptabilité : « PREFECTURE MAYOTTE — 2026 — adr 197 cfe abattemt 50% epci 10/2026 », 22 038,00 €. Arrêté et date exacte à retrouver.'},
+  {Numero: 'ADR 197', Date_Arrete: null, Objet: 'Compensation de la CFE hors zone d’activité économique — octobre 2026', Categorie: 'Fiscalité',
+    Sens: 'Recette', Montant: 19178, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: '',
+    Reference: '', RAA: '', Pages: '', Source_URL: '',
+    Suivi: 'À vérifier', Notes: 'Compensation fiscale relevée en comptabilité : « PREFECTURE MAYOTTE — 2026 — adr 197 cfe hors zone activite eco », 19 178,00 €. Arrêté et date exacte à retrouver.'},
 ];
 /* Les notifications de l'année encore à trouver dans les RAA. */
 export const ARR_WATCH = [
   {key: 'DGF', label: 'Dotation globale de fonctionnement (DGF)', re: /\bDGF\b|dotation globale de fonctionnement/i},
   {key: 'FPIC', label: 'Fonds de péréquation intercommunal (FPIC)', re: /\bFPIC\b|p[ée]r[ée]quation/i},
   {key: 'FCTVA', label: 'Fonds de compensation de la TVA (FCTVA)', re: /\bFCTVA\b|compensation pour la taxe sur la valeur/i},
-  {key: 'Compensations', label: 'Compensations fiscales', re: /compensation(s)? fiscale|allocation(s)? compensatrice/i},
+  {key: 'Compensations', label: 'Compensations fiscales', re: /compensation(s)? fiscale|allocation(s)? compensatrice|compensation[^.]*\b(CFE|exon[ée]ration|abattement)/i},
   {key: 'Investissement', label: 'Dotations d’investissement (DSIL, DETR, fonds vert)', re: /\bDSIL\b|\bDETR\b|fonds vert|subvention/i},
 ];
 
@@ -1116,8 +1124,9 @@ export function arretes() { return allArretes().filter(a => a.inScope).sort(byDa
 export function arretesOutOfScope() { return allArretes().filter(a => !a.inScope).sort(byDate); }
 /* Arrêtés du recueil qui ne sont pas encore dans la table (même numéro). */
 export function arretesToImport() {
-  const have = new Set(rows(ARR_TABLE).map(r => normNum(r.Numero)));
-  return ARR_SEED.filter(s => !have.has(normNum(s.Numero)));
+  const key = (n, v) => `${normNum(n)}|${num(v) ?? ''}`;
+  const have = new Set(rows(ARR_TABLE).map(r => key(r.Numero, r.Montant)));
+  return ARR_SEED.filter(s => !have.has(key(s.Numero, s.Montant)));
 }
 export function arretesWatch(list = arretes()) {
   return ARR_WATCH.map(w => ({...w, found: list.filter(a => w.re.test(`${a.objet} ${a.category} ${a.notes}`))}));

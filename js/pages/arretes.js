@@ -25,7 +25,7 @@ function filtered(list) {
 function rowHtml(a) {
   const cat = M.arrCategory(a.category);
   return `<button class="arr-row" data-arr="${a.rowId}">
-    <span class="date-tile"><b>${a.date ? a.date.getDate() : '?'}</b><span>${a.date ? esc(a.date.toLocaleDateString('fr-FR', {month: 'short'})) : ''}</span></span>
+    <span class="date-tile"><b>${a.date ? a.date.getDate() : '—'}</b><span>${a.date ? esc(a.date.toLocaleDateString('fr-FR', {month: 'short'})) : ''}</span></span>
     <span class="row-main"><b>${esc(a.objet)}</b>
       <span class="arr-meta"><span class="arr-num">${esc(a.numero || 'Sans numéro')}</span>${a.raa ? `<span>${esc(a.raa)}${a.pages ? `, p. ${esc(a.pages)}` : ''}</span>` : ''}${a.beneficiaire && a.beneficiaire !== 'CADEMA' ? `<span>${esc(a.beneficiaire)}</span>` : ''}</span></span>
     <span class="arr-side">
@@ -46,10 +46,10 @@ function welcome() {
   return `<section class="ct-hero arr-hero">
     <div class="ct-hero-txt"><p class="ph-eyebrow">Nouveau</p><h1>Les arrêtés de fiscalité et de dotations, au même endroit</h1>
       <p class="ph-lede">DGF, DGD, FPIC, FCTVA, compensations fiscales, dotations d’investissement : chaque arrêté de la préfecture qui touche les ressources de la CADEMA a sa fiche, avec sa publication au recueil des actes administratifs, son montant, sa source et son original en pièce jointe.</p>
-      <div class="btn-row"><button class="btn btn-primary" data-arr-create="seed">${icon('table', 16)}Créer la table et importer l’arrêté du recueil</button>
+      <div class="btn-row"><button class="btn btn-primary" data-arr-create="seed">${icon('table', 16)}Créer la table et importer les ${M.ARR_SEED.length} actes connus</button>
         <button class="btn" data-arr-create="empty">Créer une table vide</button></div>
-      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Du recueil provisoire du 2 décembre 2026, seul l’arrêté 2026-SG-1068 (DGD) relève des dotations ou de la fiscalité.</p></div>
-    <div class="arr-hero-demo" aria-hidden="true">${[...M.ARR_SEED, {Numero: 'à rechercher', Date_Arrete: '2026-04-05', Objet: 'Notification de la DGF 2026'}, {Numero: 'à rechercher', Date_Arrete: '2026-06-15', Objet: 'Répartition du FPIC 2026'}].map(s => {
+      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Actes importés : l’arrêté 2026-SG-1068 (DGD) du recueil du 2 décembre 2026 et les deux compensations de CFE d’octobre 2026 (réf. ADR 197).</p></div>
+    <div class="arr-hero-demo" aria-hidden="true">${[...M.ARR_SEED.filter(s => s.Date_Arrete), {Numero: 'à rechercher', Date_Arrete: '2026-04-05', Objet: 'Notification de la DGF 2026'}, {Numero: 'à rechercher', Date_Arrete: '2026-06-15', Objet: 'Répartition du FPIC 2026'}].map(s => {
       const d = new Date(`${s.Date_Arrete}T00:00:00`);
       return `<div class="arr-row is-demo"><span class="date-tile"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('fr-FR', {month: 'short'}))}</span></span>
         <span class="row-main"><b>${esc(s.Objet)}</b><span class="arr-meta"><span class="arr-num">${esc(s.Numero)}</span></span></span></div>`;
@@ -87,7 +87,7 @@ export function render() {
   </div>` : ''}
   ${missing.length ? `<div class="dupe-note card arr-import">
     <span class="check-ic tone-info">${icon('download', 16)}</span>
-    <span class="row-main"><b>${missing.length} arrêté${missing.length > 1 ? 's' : ''} du recueil du 2 décembre ne figure${missing.length > 1 ? 'nt' : ''} pas encore dans la table</b>
+    <span class="row-main"><b>${missing.length} arrêté${missing.length > 1 ? 's' : ''} connu${missing.length > 1 ? 's' : ''} ne figure${missing.length > 1 ? 'nt' : ''} pas encore dans la table</b>
       <span>${esc(missing.map(s => s.Numero).join(' · '))}</span></span>
     <button class="btn btn-sm btn-primary" data-arr-import>${icon('plus', 14)}L${missing.length > 1 ? 'es' : '’'} ajouter</button>
   </div>` : ''}
@@ -279,7 +279,7 @@ function editDrawer(rowId = null) {
   });
 }
 
-const seedRow = s => fieldsFor(M.ARR_TABLE, {...s, Date_Arrete: M.toGristDate(new Date(`${s.Date_Arrete}T00:00:00`)), Ajoute_Par: author(), Derniere_MAJ: M.nowSeconds()});
+const seedRow = s => fieldsFor(M.ARR_TABLE, {...s, Date_Arrete: s.Date_Arrete ? M.toGristDate(new Date(`${s.Date_Arrete}T00:00:00`)) : null, Ajoute_Par: author(), Derniere_MAJ: M.nowSeconds()});
 const bulkAdd = list => ['BulkAddRecord', M.ARR_TABLE, list.map(() => null),
   Object.fromEntries(M.ARR_COLUMNS.filter(c => list.some(r => c.id in r)).map(c => [c.id, list.map(r => r[c.id] ?? null)]))];
 
@@ -287,7 +287,7 @@ async function createTable(btn, withSeed) {
   btn.disabled = true;
   try {
     /* La table vient d'être créée : toutes ses colonnes existent. */
-    const seed = withSeed ? M.ARR_SEED.map(s => ({...s, Date_Arrete: M.toGristDate(new Date(`${s.Date_Arrete}T00:00:00`)), Ajoute_Par: author(), Derniere_MAJ: M.nowSeconds()})) : [];
+    const seed = withSeed ? M.ARR_SEED.map(s => ({...s, Date_Arrete: s.Date_Arrete ? M.toGristDate(new Date(`${s.Date_Arrete}T00:00:00`)) : null, Ajoute_Par: author(), Derniere_MAJ: M.nowSeconds()})) : [];
     await act([['AddTable', M.ARR_TABLE, M.ARR_COLUMNS.map(c => ({id: c.id, type: c.type, isFormula: false}))], ...(seed.length ? [bulkAdd(seed)] : [])], [M.ARR_TABLE]);
     toast(withSeed ? `Table créée : ${seed.length} arrêté${seed.length > 1 ? 's' : ''} importé${seed.length > 1 ? 's' : ''}` : 'Table des arrêtés créée', 'ok', {timeout: 5000});
     if (!withSeed) setTimeout(() => editDrawer(), 150);
