@@ -2,6 +2,13 @@ import * as M from '../model.js';
 import { rows, act, fieldsFor, uploadAttachment, openAttachment, attachmentIds } from '../grist.js';
 import { esc, attr, icon, fmt, badge, empty, openDrawer, closeDrawer, toast, field, select, formData, confirmDialog, flash } from '../ui.js';
 import { author } from '../main.js';
+import * as arr from './arretes.js';
+
+/* Deux vues : les pièces fiscales et les arrêtés préfectoraux. */
+const docTabs = tab => `<div class="toolbar doc-tabs"><nav class="tabs" aria-label="Vues">
+    <a href="#/documents"${tab === 'pieces' ? ' aria-current="page"' : ''}>${icon('folder', 15)}Pièces fiscales <span class="count">${M.documents().length}</span></a>
+    <a href="#/documents?tab=arretes"${tab === 'arretes' ? ' aria-current="page"' : ''}>${icon('landmark', 15)}Arrêtés préfectoraux${M.arretesReady() ? ` <span class="count">${M.arretes().length}</span>` : ''}</a>
+  </nav></div>`;
 
 const st = {q: '', type: '', year: ''};
 /* Type et exercice proposés quand on dépose depuis la grille des états. */
@@ -87,13 +94,14 @@ function statesCard() {
 }
 
 export function render({params}) {
+  if (params.get('tab') === 'arretes') return `${docTabs('arretes')}${arr.render()}`;
   st.q = params.get('q') || st.q;
   const all = M.documents();
   const types = [...new Set(all.map(d => d.type))].sort();
   const ys = [...new Set(all.map(d => d.year).filter(Boolean))].sort((a, b) => b - a);
   const docs = list();
   const orph = orphans();
-  return `
+  return `${docTabs('pieces')}
   <section class="ph">
     <div><p class="ph-eyebrow">Centre documentaire</p><h1>${all.length} pièces fiscales classées</h1>
     <p class="ph-lede">États 1259 et 1386, EDET, conventions, courriers DGFiP. Les fichiers sont des pièces jointes du document Grist.</p></div>
@@ -296,6 +304,7 @@ function editDrawer(rowId) {
 }
 
 export function mount(root, {params} = {}) {
+  if (params?.get?.('tab') === 'arretes') { arr.mount(root, params); return; }
   const box = root.querySelector('[data-docs]');
   const redraw = () => { const d = list(); box.innerHTML = items(d); root.querySelector('.result-count').textContent = `${d.length} document(s)`; };
   root.querySelector('.search-field input').addEventListener('input', e => { st.q = e.target.value; redraw(); });

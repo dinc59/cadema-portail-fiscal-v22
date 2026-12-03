@@ -3,6 +3,16 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.30', date: '2026-12-03', title: 'Arrêtés préfectoraux',
+    summary: 'Un onglet « Arrêtés » dans Documents : les actes de la préfecture qui concernent la CADEMA, avec leur original.',
+    items: [
+      {tag: 'Nouveau', text: 'Documents → Arrêtés préfectoraux : numéro, date, objet, montant, publication au RAA, source et original en pièce jointe pour chaque arrêté. La table se crée en un clic avec les cinq arrêtés du recueil du 2 décembre.', href: '#/documents?tab=arretes'},
+      {tag: 'Nouveau', text: 'Recettes notifiées, dépenses imposées (mandatements d’office), originaux à récupérer et arrêtés à vérifier en un coup d’œil ; suivi et notes sur chaque fiche.', href: '#/documents?tab=arretes'},
+      {tag: 'Nouveau', text: 'Veille : les notifications encore à rechercher (DGF, FPIC, FCTVA, compensations fiscales, subventions) se cochent d’elles-mêmes quand l’arrêté est ajouté.'},
+      {tag: 'Amélioré', text: 'Recherche (Ctrl K) : chaque arrêté se retrouve par son numéro ou son objet.'},
+    ],
+  },
+  {
     id: '22.29', date: '2026-11-30', title: 'CIF : le plafond de 60 % pris en compte',
     summary: 'La DGF ne retient le CIF que jusqu’à 60 % : l’effet CIF de 2026 et les conseils sont corrigés.',
     items: [

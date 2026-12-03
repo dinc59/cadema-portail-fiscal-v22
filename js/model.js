@@ -1050,3 +1050,85 @@ export function gemapiHistory(toYear) {
     .filter(y => y && y <= toYear).sort((a, b) => a - b);
   return ys.map(y => ({year: y, ...(gemapiProduct(y) || {amount: null})}));
 }
+
+/* ── Arrêtés préfectoraux ─────────────────────────────────────────────
+   Les actes de la préfecture qui concernent directement la CADEMA
+   (dotations, mandatements d'office, réglementation, désignations).
+   Une table Grist « Arretes », créée depuis le portail ; l'original de
+   chaque arrêté est une pièce jointe de la ligne. */
+export const ARR_TABLE = 'Arretes';
+export const ARR_COLUMNS = [
+  {id: 'Numero', type: 'Text'}, {id: 'Date_Arrete', type: 'Date'}, {id: 'Objet', type: 'Text'}, {id: 'Categorie', type: 'Text'},
+  {id: 'Sens', type: 'Text'}, {id: 'Montant', type: 'Numeric'}, {id: 'Beneficiaire', type: 'Text'}, {id: 'Autorite', type: 'Text'},
+  {id: 'Service', type: 'Text'}, {id: 'Reference', type: 'Text'}, {id: 'RAA', type: 'Text'}, {id: 'Pages', type: 'Text'},
+  {id: 'Source_URL', type: 'Text'}, {id: 'Fichier', type: 'Attachments'}, {id: 'Suivi', type: 'Text'}, {id: 'Notes', type: 'Text'},
+  {id: 'Ajoute_Par', type: 'Text'}, {id: 'Derniere_MAJ', type: 'Int'},
+];
+export const ARR_CATEGORIES = [
+  {key: 'Dotation & recette', ic: 'landmark', tone: 'good'},
+  {key: 'Mandatement d’office', ic: 'alert', tone: 'critical'},
+  {key: 'Fiscalité', ic: 'coins', tone: 'info'},
+  {key: 'Réglementation', ic: 'map', tone: 'neutral'},
+  {key: 'Gouvernance', ic: 'users', tone: 'accent'},
+  {key: 'Autre', ic: 'file', tone: 'neutral'},
+];
+export const ARR_SUIVI = ['À vérifier', 'En cours', 'Traité', 'Sans suite'];
+export const RAA_ARCHIVE = 'https://www.mayotte.gouv.fr/Publications/Recueil-des-actes-administratifs-R.A.A/RAA-2026';
+export const arrCategory = key => ARR_CATEGORIES.find(c => c.key === key) || ARR_CATEGORIES.at(-1);
+export const arretesReady = () => db.tables[ARR_TABLE] !== undefined;
+
+/* Recueil provisoire du 2 décembre 2026 (veille du pôle, dossier partiel) :
+   les cinq actes identifiés, tels que le recueil les décrit. */
+export const ARR_RECUEIL = {
+  date: '2026-12-02', label: 'Recueil des arrêtés 2026 — veille du 2 décembre 2026',
+  limits: 'Recherche ciblée, non exhaustive : les recueils non indexés et les notifications individuelles non publiées ne sont pas couverts. Les notices ne constituent pas des justificatifs comptables.',
+};
+export const ARR_SEED = [
+  {Numero: '2026-SG-1068', Date_Arrete: '2026-11-13', Objet: 'Dotation générale de décentralisation (DGD) — documents d’urbanisme 2026', Categorie: 'Dotation & recette',
+    Sens: 'Recette', Montant: 7000, Beneficiaire: 'CADEMA', Autorite: 'Préfecture de Mayotte', Service: 'Direction des relations avec les collectivités locales',
+    Reference: 'R06-2026-11-13-00003', RAA: 'RAA n° 219 du 18/11/2026', Pages: '40 à 42', Source_URL: 'https://politique.pappers.fr/commune/document/d8d2f186557f725d886f000f4dac5843',
+    Suivi: 'À vérifier', Notes: 'Versement unique. Original intégral dans le recueil du 2 décembre 2026 (pages 3 à 5).'},
+  {Numero: '2026-SG-072', Date_Arrete: '2026-02-03', Objet: 'Mandatement d’office — collecte des déchets', Categorie: 'Mandatement d’office',
+    Sens: 'Dépense', Montant: 646146.48, Beneficiaire: 'Enzo Technic Recyclage', Autorite: 'Préfecture de Mayotte', Service: '',
+    Reference: '', RAA: 'RAA n° 020 du 03/02/2026', Pages: '11 à 12', Source_URL: 'https://politique.pappers.fr/commune/document/7520dd3a03ce211f555baababdd2c2e7',
+    Suivi: 'À vérifier', Notes: 'Original non récupéré.'},
+  {Numero: '2026-DEALM-SIST-ESR-199', Date_Arrete: '2026-06-17', Objet: 'Caribus — réglementation de la circulation sur la RN1 à Kawéni', Categorie: 'Réglementation',
+    Sens: '', Montant: null, Beneficiaire: '', Autorite: 'Préfecture de Mayotte', Service: 'DEALM',
+    Reference: '', RAA: 'RAA n° 144 du 06/08/2026', Pages: '13 à 15', Source_URL: 'https://politique.pappers.fr/commune/document/2b3ee9fb46255b79bd38ac869b298494',
+    Suivi: 'À vérifier', Notes: 'Original non récupéré.'},
+  {Numero: '2026-DEALM-SIST-ESR-199bis', Date_Arrete: '2026-07-27', Objet: 'Caribus — modification du calendrier des travaux', Categorie: 'Réglementation',
+    Sens: '', Montant: null, Beneficiaire: '', Autorite: 'Préfecture de Mayotte', Service: 'DEALM',
+    Reference: '', RAA: 'RAA n° 144 du 06/08/2026', Pages: '17 à 18', Source_URL: 'https://politique.pappers.fr/commune/document/2b3ee9fb46255b79bd38ac869b298494',
+    Suivi: 'À vérifier', Notes: 'Original non récupéré.'},
+  {Numero: '2026-SG-865', Date_Arrete: '2026-10-09', Objet: 'Composition de la commission environnement et patrimoine', Categorie: 'Gouvernance',
+    Sens: '', Montant: null, Beneficiaire: '', Autorite: 'Préfecture de Mayotte', Service: '',
+    Reference: '', RAA: 'RAA n° 201 du 21/10/2026', Pages: '17 à 21', Source_URL: 'https://politique.pappers.fr/commune/document/6a3efe51752eb61d19d3a4c68d47db57',
+    Suivi: 'À vérifier', Notes: 'Représentation du président de la CADEMA. Original non récupéré.'},
+];
+/* Ce que le recueil n'a pas encore trouvé : à rechercher dans les RAA. */
+export const ARR_WATCH = [
+  {key: 'DGF', label: 'Dotation globale de fonctionnement (DGF)', re: /\bDGF\b|dotation globale de fonctionnement/i},
+  {key: 'FPIC', label: 'Fonds de péréquation intercommunal (FPIC)', re: /\bFPIC\b|p[ée]r[ée]quation/i},
+  {key: 'FCTVA', label: 'Fonds de compensation de la TVA (FCTVA)', re: /\bFCTVA\b|compensation pour la taxe sur la valeur/i},
+  {key: 'Compensations', label: 'Compensations fiscales', re: /compensation(s)? fiscale|allocation(s)? compensatrice/i},
+  {key: 'Subventions', label: 'Subventions de l’État', re: /subvention|\bDSIL\b|\bDETR\b|fonds vert/i},
+];
+
+const normNum = s => text(s).toLowerCase().replace(/\s+/g, '');
+export function arretes() {
+  return rows(ARR_TABLE).filter(r => text(r.Numero) || text(r.Objet)).map(r => {
+    const date = toDate(r.Date_Arrete);
+    return {rowId: r.id, numero: text(r.Numero), date, year: date ? date.getFullYear() : null, objet: text(r.Objet) || 'Arrêté sans objet',
+      category: arrCategory(text(r.Categorie)).key, sens: text(r.Sens), montant: num(r.Montant), beneficiaire: text(r.Beneficiaire),
+      autorite: text(r.Autorite) || 'Préfecture de Mayotte', service: text(r.Service), reference: text(r.Reference), raa: text(r.RAA), pages: text(r.Pages),
+      source: text(r.Source_URL), file: r.Fichier, suivi: text(r.Suivi) || 'À vérifier', notes: text(r.Notes), author: text(r.Ajoute_Par), raw: r};
+  }).sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0) || a.numero.localeCompare(b.numero, 'fr'));
+}
+/* Arrêtés du recueil qui ne sont pas encore dans la table (même numéro). */
+export function arretesToImport() {
+  const have = new Set(rows(ARR_TABLE).map(r => normNum(r.Numero)));
+  return ARR_SEED.filter(s => !have.has(normNum(s.Numero)));
+}
+export function arretesWatch(list = arretes()) {
+  return ARR_WATCH.map(w => ({...w, found: list.filter(a => w.re.test(`${a.objet} ${a.category} ${a.notes}`))}));
+}
