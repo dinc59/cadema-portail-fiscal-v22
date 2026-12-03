@@ -119,7 +119,11 @@ export async function uploadAttachment(file) {
   const url = new URL(`${token.baseUrl.replace(/\/$/, '')}/attachments`);
   url.searchParams.set('auth', token.token);
   const response = await fetch(url, {method: 'POST', body: form, headers: {'X-Requested-With': 'XMLHttpRequest'}});
-  if (!response.ok) throw new Error(`Envoi refusé par Grist (${response.status})`);
+  if (response.status === 413) {
+    const mo = (file.size / 1048576).toLocaleString('fr-FR', {maximumFractionDigits: 1});
+    throw new Error(`${file.name} est trop lourd pour Grist (${mo} Mo) : l’original n’a pas été joint. Déposez un PDF plus léger, par exemple les seules pages de l’acte.`);
+  }
+  if (!response.ok) throw new Error(`Envoi refusé par Grist (${response.status}) : ${file.name} n’a pas été joint.`);
   const [id] = await response.json();
   if (!Number.isInteger(id)) throw new Error('Grist n’a pas renvoyé de pièce jointe');
   return id;

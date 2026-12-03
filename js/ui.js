@@ -118,7 +118,8 @@ export function flash(el) {
 
 /* ── Toasts ─────────────────────────────────────────────────────────── */
 let toastHost;
-export function toast(message, tone = 'ok', {action, onAction, timeout = 4200} = {}) {
+/* Une erreur reste plus longtemps : elle explique quoi faire. */
+export function toast(message, tone = 'ok', {action, onAction, timeout = tone === 'error' ? 9000 : 4200} = {}) {
   toastHost ??= Object.assign(document.body.appendChild(document.createElement('div')), {className: 'toasts', role: 'status'});
   toastHost.setAttribute('aria-live', 'polite');
   const el = document.createElement('div');

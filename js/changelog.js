@@ -3,6 +3,13 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
+    id: '22.34', date: '2026-12-03', title: 'Dépôt des originaux : message clair si le fichier est trop lourd',
+    summary: 'Un PDF refusé par Grist pour sa taille est maintenant signalé, avec la marche à suivre.',
+    items: [
+      {tag: 'Corrigé', text: 'Arrêtés et pièces : quand Grist refuse un fichier trop lourd, le portail affiche son nom et sa taille, et indique que l’original n’a pas été joint (au lieu d’un simple code d’erreur). Les messages d’erreur restent affichés 9 secondes.', href: '#/documents?tab=arretes'},
+    ],
+  },
+  {
     id: '22.33', date: '2026-12-03', title: 'Arrêtés officiels : compensations de CFE et FPIC',
     summary: 'Les compensations de CFE et le FPIC 2026 reprennent les montants des arrêtés de la préfecture.',
     items: [
