@@ -1,6 +1,6 @@
 /* Portail Fiscal CADEMA — V22. Coquille : en-tête, menu horizontal,
    routeur, recherche, notifications, profil. */
-import { db, connect, onChange, loadAll } from './grist.js';
+import { db, connect, onChange, loadAll, attachmentIds } from './grist.js';
 import * as M from './model.js';
 import { esc, attr, icon, fmt, avatar, toast, closeDrawer, drawerOpen } from './ui.js';
 import { spark, installTooltips, countUp, morph } from './charts.js';
@@ -41,7 +41,7 @@ const NAV = [
   {id: 'redevance', label: 'Redevance spéciale', href: '#/redevance'},
   {id: 'finances', label: 'Finances', href: '#/finances', menu: 'finances'},
   {id: 'pilotage', label: 'Pilotage', href: '#/pilotage', menu: 'pilotage'},
-  {id: 'documents', label: 'Documents', href: '#/documents'},
+  {id: 'documents', label: 'Documents', href: '#/documents', menu: 'documents'},
   {id: 'contacts', label: 'Contacts', href: '#/contacts'},
 ];
 export const CREDIT = '© 2026, Fait avec ❤️ par Dina-Ben';
@@ -157,6 +157,14 @@ function menuPanel(kind) {
       <a class="mega-link" href="#/finances?tab=dotations">${icon('landmark')}<span><b>Dotations</b><span>DGF et péréquation FPIC</span></span></a>
     </div>`;
   }
+  if (kind === 'documents') {
+    const arr = M.arretesReady() ? M.arretes() : [];
+    const orig = arr.filter(a => attachmentIds(a.file).length).length;
+    return `<div class="mega mega-simple">
+      <a class="mega-link" href="#/documents">${icon('folder')}<span><b>Pièces fiscales</b><span>${M.documents().length} pièces · états 1259, 1386, EDET, FPIC</span></span></a>
+      <a class="mega-link" href="#/documents?tab=arretes">${icon('landmark')}<span><b>Arrêtés : fiscalité et dotations</b><span>${arr.length ? `${arr.length} arrêté${arr.length > 1 ? 's' : ''} · ${orig} original${orig > 1 ? 'aux' : ''} joint${orig > 1 ? 's' : ''}` : 'DGF, DGD, FPIC, compensations'}</span></span></a>
+    </div>`;
+  }
   if (kind === 'pilotage') {
     const open = M.tasks().filter(t => t.status !== 'Terminé').length;
     const q = M.quality(app.year);
@@ -269,7 +277,7 @@ function paletteItems() {
     {kind: 'Page', label: 'Calendrier fiscal', href: '#/pilotage?tab=calendrier', ic: 'calendar'},
     {kind: 'Page', label: 'Qualité des données', href: '#/pilotage?tab=qualite', ic: 'shield'},
     {kind: 'Page', label: 'Recouvrement de la redevance', href: '#/redevance?tab=recouvrement', ic: 'wallet'},
-    {kind: 'Page', label: 'Arrêtés préfectoraux', href: '#/documents?tab=arretes', ic: 'landmark'},
+    {kind: 'Page', label: 'Arrêtés : fiscalité et dotations', href: '#/documents?tab=arretes', ic: 'landmark'},
     {kind: 'Page', label: 'Nouveautés du portail', href: '#/nouveautes', ic: 'info'},
     {kind: 'Page', label: 'Mode réunion', href: '#/reunion', ic: 'present'},
     {kind: 'Page', label: 'Point mensuel (PDF)', href: '#/rapport', ic: 'download'},

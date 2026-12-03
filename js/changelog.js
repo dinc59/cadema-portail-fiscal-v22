@@ -3,13 +3,13 @@
    La plus récente en premier. `id` sert à savoir ce qu'un agent a déjà vu. */
 export const CHANGELOG = [
   {
-    id: '22.30', date: '2026-12-03', title: 'Arrêtés préfectoraux',
-    summary: 'Un onglet « Arrêtés » dans Documents : les actes de la préfecture qui concernent la CADEMA, avec leur original.',
+    id: '22.30', date: '2026-12-03', title: 'Arrêtés de fiscalité et de dotations',
+    summary: 'Documents a un second onglet : les arrêtés de la préfecture qui touchent les ressources de la CADEMA, avec leur original.',
     items: [
-      {tag: 'Nouveau', text: 'Documents → Arrêtés préfectoraux : numéro, date, objet, montant, publication au RAA, source et original en pièce jointe pour chaque arrêté. La table se crée en un clic avec les cinq arrêtés du recueil du 2 décembre.', href: '#/documents?tab=arretes'},
-      {tag: 'Nouveau', text: 'Recettes notifiées, dépenses imposées (mandatements d’office), originaux à récupérer et arrêtés à vérifier en un coup d’œil ; suivi et notes sur chaque fiche.', href: '#/documents?tab=arretes'},
-      {tag: 'Nouveau', text: 'Veille : les notifications encore à rechercher (DGF, FPIC, FCTVA, compensations fiscales, subventions) se cochent d’elles-mêmes quand l’arrêté est ajouté.'},
-      {tag: 'Amélioré', text: 'Recherche (Ctrl K) : chaque arrêté se retrouve par son numéro ou son objet.'},
+      {tag: 'Nouveau', text: 'Documents → Arrêtés : fiscalité et dotations. Pour chaque arrêté (DGF, DGD, FPIC, FCTVA, compensations, dotations d’investissement) : numéro, date, objet, montant, publication au RAA, source, suivi de l’encaissement et original en pièce jointe.', href: '#/documents?tab=arretes'},
+      {tag: 'Nouveau', text: 'La table se crée en un clic avec l’arrêté 2026-SG-1068 (DGD documents d’urbanisme, 7 000 €), seul acte du recueil du 2 décembre qui relève des dotations ou de la fiscalité.', href: '#/documents?tab=arretes'},
+      {tag: 'Nouveau', text: 'Veille : la DGF, le FPIC, le FCTVA, les compensations fiscales et les dotations d’investissement restent « à rechercher » jusqu’à ce que leur arrêté soit ajouté.'},
+      {tag: 'Amélioré', text: 'Accès direct : sous-menu « Documents » dans la barre du haut, encadré en tête de la page des pièces, et recherche (Ctrl K) par numéro ou objet d’arrêté.', href: '#/documents'},
     ],
   },
   {

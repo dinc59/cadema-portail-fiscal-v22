@@ -595,3 +595,9 @@ body.no-enter .siret-ok { animation: none; }
   .arr-facts { grid-template-columns: minmax(0, 1fr); }
 }
 .arr-facts:has(> .arr-fact-amt) > div:last-child:nth-child(even), .arr-facts:not(:has(> .arr-fact-amt)) > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.arr-link { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 16px; box-shadow: var(--sh-1), inset 4px 0 0 var(--accent); }
+.arr-link-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.arr-link .row-main b { font-size: 14.5px; }
+@media (hover: hover) and (pointer: fine) { .arr-link:hover { box-shadow: var(--sh-2), inset 4px 0 0 var(--accent); } }
+@media (max-width: 640px) { .arr-link { flex-wrap: wrap; } .arr-link .btn { margin-left: 54px; } }

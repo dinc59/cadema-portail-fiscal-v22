@@ -10,7 +10,7 @@ import { author, render as rerender } from '../main.js';
 const st = {q: '', cat: '', suivi: ''};
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const suiviTone = s => ({'Traité': 'good', 'En cours': 'info', 'Sans suite': 'neutral'}[s] || 'warn');
+const suiviTone = s => ({'Traité': 'good', 'Encaissé': 'good', 'Encaissement à vérifier': 'info', 'Sans suite': 'neutral'}[s] || 'warn');
 const hasOriginal = a => attachmentIds(a.file).length > 0;
 const dateIso = d => d ? fmt.iso(d) : '';
 const monthKey = d => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : '0';
@@ -18,7 +18,7 @@ const monthLabel = k => k === '0' ? 'Sans date' : new Date(`${k}-01T00:00:00`).t
 
 function filtered(list) {
   const words = norm(st.q).split(/\s+/).filter(Boolean);
-  return list.filter(a => (!st.cat || a.category === st.cat) && (!st.suivi || a.suivi === st.suivi) &&
+  return list.filter(a => (!st.cat || a.category === st.cat) && (!st.suivi || a.suivi.includes(st.suivi)) &&
     (!words.length || words.every(w => norm(`${a.numero} ${a.objet} ${a.beneficiaire} ${a.raa} ${a.service} ${a.notes}`).includes(w))));
 }
 
@@ -29,7 +29,7 @@ function rowHtml(a) {
     <span class="row-main"><b>${esc(a.objet)}</b>
       <span class="arr-meta"><span class="arr-num">${esc(a.numero || 'Sans numéro')}</span>${a.raa ? `<span>${esc(a.raa)}${a.pages ? `, p. ${esc(a.pages)}` : ''}</span>` : ''}${a.beneficiaire && a.beneficiaire !== 'CADEMA' ? `<span>${esc(a.beneficiaire)}</span>` : ''}</span></span>
     <span class="arr-side">
-      ${a.montant !== null ? `<b class="num arr-amt ${a.sens === 'Dépense' ? 'is-out' : a.sens === 'Recette' ? 'is-in' : ''}">${a.sens === 'Dépense' ? '−' : a.sens === 'Recette' ? '+' : ''}${esc(fmt.eurc(a.montant))}</b>` : ''}
+      ${a.montant !== null ? `<b class="num arr-amt ${/^(Dépense|Reprise)/.test(a.sens) ? 'is-out' : a.sens === 'Recette' ? 'is-in' : ''}">${/^(Dépense|Reprise)/.test(a.sens) ? '−' : a.sens === 'Recette' ? '+' : ''}${esc(fmt.eurc(a.montant))}</b>` : ''}
       <span class="arr-badges">${badge(a.category, cat.tone)}${hasOriginal(a) ? `<span class="arr-orig on" title="Original joint">${icon('file', 13)}Original</span>` : '<span class="arr-orig" title="Original non joint">Original manquant</span>'}</span>
     </span>
   </button>`;
@@ -44,12 +44,12 @@ function listHtml(list) {
 
 function welcome() {
   return `<section class="ct-hero arr-hero">
-    <div class="ct-hero-txt"><p class="ph-eyebrow">Nouveau</p><h1>Les arrêtés préfectoraux de la CADEMA, au même endroit</h1>
-      <p class="ph-lede">Dotations notifiées, mandatements d’office, réglementation, désignations : chaque arrêté a sa fiche, avec sa publication au recueil des actes administratifs, son montant, sa source et son original en pièce jointe. L’équipe suit ce qui reste à vérifier.</p>
-      <div class="btn-row"><button class="btn btn-primary" data-arr-create="seed">${icon('table', 16)}Créer la table et importer les ${M.ARR_SEED.length} arrêtés du recueil</button>
+    <div class="ct-hero-txt"><p class="ph-eyebrow">Nouveau</p><h1>Les arrêtés de fiscalité et de dotations, au même endroit</h1>
+      <p class="ph-lede">DGF, DGD, FPIC, FCTVA, compensations fiscales, dotations d’investissement : chaque arrêté de la préfecture qui touche les ressources de la CADEMA a sa fiche, avec sa publication au recueil des actes administratifs, son montant, sa source et son original en pièce jointe.</p>
+      <div class="btn-row"><button class="btn btn-primary" data-arr-create="seed">${icon('table', 16)}Créer la table et importer l’arrêté du recueil</button>
         <button class="btn" data-arr-create="empty">Créer une table vide</button></div>
-      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Les arrêtés importés sont ceux du recueil provisoire du 2 décembre 2026.</p></div>
-    <div class="arr-hero-demo" aria-hidden="true">${M.ARR_SEED.slice(0, 3).map(s => {
+      <p class="muted ct-hero-note">Ajoute une table « Arretes » au document Grist. Rien n’est modifié ailleurs. Du recueil provisoire du 2 décembre 2026, seul l’arrêté 2026-SG-1068 (DGD) relève des dotations ou de la fiscalité.</p></div>
+    <div class="arr-hero-demo" aria-hidden="true">${[...M.ARR_SEED, {Numero: 'à rechercher', Date_Arrete: '2026-04-05', Objet: 'Notification de la DGF 2026'}, {Numero: 'à rechercher', Date_Arrete: '2026-06-15', Objet: 'Répartition du FPIC 2026'}].map(s => {
       const d = new Date(`${s.Date_Arrete}T00:00:00`);
       return `<div class="arr-row is-demo"><span class="date-tile"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString('fr-FR', {month: 'short'}))}</span></span>
         <span class="row-main"><b>${esc(s.Objet)}</b><span class="arr-meta"><span class="arr-num">${esc(s.Numero)}</span></span></span></div>`;
@@ -61,54 +61,61 @@ export function render() {
   if (!M.arretesReady()) return welcome();
   const all = M.arretes();
   const list = filtered(all);
-  const recettes = all.filter(a => a.sens === 'Recette' && a.montant).reduce((s, a) => s + a.montant, 0);
-  const depenses = all.filter(a => a.sens === 'Dépense' && a.montant).reduce((s, a) => s + a.montant, 0);
+  const out = M.arretesOutOfScope();
+  const notified = all.filter(a => a.sens !== 'Dépense' && a.montant).reduce((s, a) => s + a.montant, 0);
   const withOrig = all.filter(hasOriginal).length;
-  const toCheck = all.filter(a => a.suivi === 'À vérifier').length;
+  const toCheck = all.filter(a => /vérifier/.test(a.suivi)).length;
   const missing = M.arretesToImport();
   const watch = M.arretesWatch(all);
+  const toFind = watch.filter(w => !w.found.length).length;
   const cats = M.ARR_CATEGORIES.filter(c => all.some(a => a.category === c.key));
   return `
   <section class="ph">
-    <div><p class="ph-eyebrow">Arrêtés préfectoraux</p><h1>${all.length} arrêté${all.length > 1 ? 's' : ''} concernant la CADEMA</h1>
-      <p class="ph-lede">Actes de la préfecture de Mayotte qui touchent directement la communauté d’agglomération, avec leur publication au recueil des actes administratifs (RAA) et leur original.</p></div>
+    <div><p class="ph-eyebrow">Arrêtés · fiscalité et dotations</p><h1>${all.length} arrêté${all.length > 1 ? 's' : ''} de fiscalité et de dotations</h1>
+      <p class="ph-lede">Actes de la préfecture de Mayotte qui touchent les ressources de la CADEMA (dotations, péréquation, fiscalité), avec leur publication au recueil des actes administratifs (RAA) et leur original.</p></div>
     <div class="ph-actions">
       <a class="btn" href="${attr(M.RAA_ARCHIVE)}" target="_blank" rel="noopener noreferrer">${icon('external', 15)}Archives RAA 2026</a>
       <button class="btn" data-arr-csv>${icon('download', 15)}Exporter</button>
       <button class="btn btn-primary" data-arr-new>${icon('plus', 16)}Nouvel arrêté</button>
     </div>
   </section>
+  ${out.length ? `<div class="dupe-note card arr-out">
+    <span class="check-ic tone-info">${icon('info', 16)}</span>
+    <span class="row-main"><b>${out.length} arrêté${out.length > 1 ? 's' : ''} hors fiscalité et dotations dans la table</b>
+      <span>${esc(out.map(o => o.numero || o.objet).join(' · '))} — masqué${out.length > 1 ? 's' : ''} ici.</span></span>
+    <button class="btn btn-sm" data-arr-purge>${icon('trash', 14)}Les retirer de la table</button>
+  </div>` : ''}
   ${missing.length ? `<div class="dupe-note card arr-import">
     <span class="check-ic tone-info">${icon('download', 16)}</span>
     <span class="row-main"><b>${missing.length} arrêté${missing.length > 1 ? 's' : ''} du recueil du 2 décembre ne figure${missing.length > 1 ? 'nt' : ''} pas encore dans la table</b>
       <span>${esc(missing.map(s => s.Numero).join(' · '))}</span></span>
-    <button class="btn btn-sm btn-primary" data-arr-import>${icon('plus', 14)}Les ajouter</button>
+    <button class="btn btn-sm btn-primary" data-arr-import>${icon('plus', 14)}L${missing.length > 1 ? 'es' : '’'} ajouter</button>
   </div>` : ''}
 
   <section class="grid g-4">
-    <div class="card kpi"><span class="kpi-label">Recettes notifiées</span><span class="kpi-value">${esc(fmt.short(recettes))}</span><span class="kpi-meta">${all.filter(a => a.sens === 'Recette').length} arrêté(s) de dotation ou de versement</span></div>
-    <div class="card kpi"><span class="kpi-label">Dépenses imposées</span><span class="kpi-value">${esc(fmt.short(depenses))}</span><span class="kpi-meta">${all.filter(a => a.sens === 'Dépense').length} mandatement(s) d’office</span></div>
+    <div class="card kpi"><span class="kpi-label">Montants notifiés</span><span class="kpi-value">${esc(fmt.short(notified))}</span><span class="kpi-meta">${all.filter(a => a.montant).length} arrêté(s) avec un montant</span></div>
     <div class="card kpi"><span class="kpi-label">Originaux joints</span><span class="kpi-value">${withOrig}<small>/ ${all.length}</small></span>
       <div class="bar"><span style="width:${all.length ? Math.round(withOrig / all.length * 100) : 0}%"></span></div><span class="kpi-meta">${all.length - withOrig} à récupérer</span></div>
-    <button class="card kpi kpi-btn" data-arr-suivi="À vérifier"><span class="kpi-label">À vérifier</span><span class="kpi-value">${toCheck}</span><span class="kpi-meta">arrêté(s) à contrôler ${icon('arrow', 13)}</span></button>
+    <button class="card kpi kpi-btn" data-arr-suivi="vérifier"><span class="kpi-label">À vérifier</span><span class="kpi-value">${toCheck}</span><span class="kpi-meta">arrêté(s) ou encaissement(s) à contrôler ${icon('arrow', 13)}</span></button>
+    <div class="card kpi"><span class="kpi-label">Notifications à rechercher</span><span class="kpi-value">${toFind}<small>/ ${watch.length}</small></span><span class="kpi-meta">DGF, FPIC, FCTVA, compensations, investissement</span></div>
   </section>
 
   <section class="grid g-main mt">
     <article class="card">
       <div class="toolbar card-toolbar">
-        <label class="search-field">${icon('search', 16)}<input class="input" type="search" placeholder="Numéro, objet, bénéficiaire, RAA…" value="${attr(st.q)}" data-keep="arr-q" aria-label="Rechercher un arrêté"></label>
+        <label class="search-field">${icon('search', 16)}<input class="input" type="search" placeholder="Numéro, objet, RAA…" value="${attr(st.q)}" data-keep="arr-q" aria-label="Rechercher un arrêté"></label>
         <span class="toolbar-gap"></span><span class="muted result-count" data-arr-count>${list.length} / ${all.length}</span>
       </div>
       <div class="chips-row" role="group" aria-label="Catégorie">
         <button class="chip" aria-pressed="${!st.cat}" data-arr-cat="">Toutes <span class="chip-n">${all.length}</span></button>
-        ${cats.map(c => `<button class="chip" aria-pressed="${st.cat === c.key}" data-arr-cat="${attr(c.key)}"><span class="chip-dot tone-${c.tone}"></span>${esc(c.key)} <span class="chip-n">${all.filter(a => a.category === c.key).length}</span></button>`).join('')}
-        ${st.suivi ? `<button class="chip" aria-pressed="true" data-arr-suivi-x>${esc(st.suivi)} ${icon('x', 12)}</button>` : ''}
+        ${cats.map(c => `<button class="chip" aria-pressed="${st.cat === c.key}" data-arr-cat="${attr(c.key)}" title="${attr(c.hint)}"><span class="chip-dot tone-${c.tone}"></span>${esc(c.key)} <span class="chip-n">${all.filter(a => a.category === c.key).length}</span></button>`).join('')}
+        ${st.suivi ? `<button class="chip" aria-pressed="true" data-arr-suivi-x>À vérifier ${icon('x', 12)}</button>` : ''}
       </div>
       <div class="arr-list" data-arr-body>${listHtml(list)}</div>
     </article>
     <aside class="stack">
       <article class="card">
-        <div class="card-head"><div><p class="card-eyebrow">Veille</p><h2>Actes encore à rechercher</h2><p class="card-sub">Notifications attendues en 2026 qui n’ont pas encore d’arrêté dans la table</p></div></div>
+        <div class="card-head"><div><p class="card-eyebrow">Veille</p><h2>Notifications à rechercher</h2><p class="card-sub">Attendues chaque année : chacune se coche dès que son arrêté est ajouté</p></div></div>
         <div class="rows" style="margin-top:8px">${watch.map(w => `<div class="row">
           <span class="check-ic tone-${w.found.length ? 'good' : 'warn'}">${icon(w.found.length ? 'check' : 'search', 14)}</span>
           <span class="row-main"><b>${esc(w.label)}</b><span>${w.found.length ? esc(w.found.map(a => a.numero).join(', ')) : 'Aucun arrêté trouvé'}</span></span>
@@ -134,7 +141,7 @@ function fiche(rowId) {
   const subtitle = `${badge(a.category, cat.tone)}<span class="num">${esc(a.numero || 'Sans numéro')}</span>${a.date ? `<span>du ${esc(fmt.date(a.date))}</span>` : ''}${badge(a.suivi, suiviTone(a.suivi))}`;
   const body = `
     <div class="arr-facts">
-      ${a.montant !== null ? `<div class="arr-fact-amt"><span class="kpi-label">${esc(a.sens || 'Montant')}</span><b class="num ${a.sens === 'Dépense' ? 'is-out' : a.sens === 'Recette' ? 'is-in' : ''}">${esc(fmt.eurc(a.montant))}</b>${a.beneficiaire ? `<span>${a.sens === 'Dépense' ? 'au profit de' : 'bénéficiaire :'} ${esc(a.beneficiaire)}</span>` : ''}</div>` : ''}
+      ${a.montant !== null ? `<div class="arr-fact-amt"><span class="kpi-label">${esc(a.sens || 'Montant')}</span><b class="num ${/^(Dépense|Reprise)/.test(a.sens) ? 'is-out' : a.sens === 'Recette' ? 'is-in' : ''}">${esc(fmt.eurc(a.montant))}</b>${a.beneficiaire ? `<span>${/^(Dépense|Reprise)/.test(a.sens) ? 'au profit de' : 'bénéficiaire :'} ${esc(a.beneficiaire)}</span>` : ''}</div>` : ''}
       ${fact('Autorité', esc([a.autorite, a.service].filter(Boolean).join(' — ')))}
       ${fact('Publication', a.raa ? esc(`${a.raa}${a.pages ? `, pages ${a.pages}` : ''}`) : '')}
       ${fact('Référence', esc(a.reference))}
@@ -155,7 +162,7 @@ function fiche(rowId) {
     <form class="form-grid" id="arr-suivi">
       ${field('État', select('Suivi', M.ARR_SUIVI, a.suivi))}
       <span></span>
-      <div class="span-2">${field('Notes', `<textarea name="Notes" rows="4">${esc(a.notes)}</textarea>`, a.sens === 'Recette' ? 'Ex. : encaissement constaté le…, titre n°…' : a.sens === 'Dépense' ? 'Ex. : mandat émis le…, contestation…' : '')}</div>
+      <div class="span-2">${field('Notes', `<textarea name="Notes" rows="4">${esc(a.notes)}</textarea>`, a.sens === 'Recette' ? 'Ex. : encaissement constaté le…, titre n°…' : /^(Dépense|Reprise)/.test(a.sens) ? 'Ex. : mandat émis le…, contestation…' : '')}</div>
       <div class="span-2 form-actions"><span class="muted">${a.author ? `Saisi par ${esc(a.author)}` : ''}</span><button type="submit" class="btn">${icon('check', 15)}Enregistrer le suivi</button></div>
     </form>`;
   const footer = `<button class="btn btn-ghost left" data-arr-del>${icon('trash', 15)}Supprimer</button><button class="btn btn-ghost" data-close>Fermer</button><button class="btn" data-arr-edit>${icon('edit', 15)}Modifier</button>`;
@@ -232,16 +239,16 @@ function editDrawer(rowId = null) {
       ${field('Numéro', `<input name="Numero" value="${attr(a?.numero || '')}" placeholder="ex. 2026-SG-1068" autofocus>`)}
       ${field('Date de l’arrêté', `<input type="date" name="Date_Arrete" value="${attr(dateIso(a?.date))}">`)}
       <div class="span-2">${field('Objet', `<input name="Objet" value="${attr(a?.objet === 'Arrêté sans objet' ? '' : a?.objet || '')}" required>`)}</div>
-      ${field('Catégorie', select('Categorie', M.ARR_CATEGORIES.map(c => c.key), a?.category || 'Dotation & recette'))}
-      ${field('Effet financier', select('Sens', [['', 'Aucun'], 'Recette', 'Dépense'], a?.sens || ''))}
+      ${field('Catégorie', select('Categorie', M.ARR_CATEGORIES.map(c => [c.key, `${c.key} — ${c.hint}`]), M.arrInScope(a?.category) ? a.category : 'Dotation'))}
+      ${field('Effet financier', select('Sens', ['Recette', 'Reprise ou prélèvement', ['', 'Aucun']], a ? a.sens : 'Recette'))}
       ${field('Montant (€)', `<input name="Montant" inputmode="decimal" value="${attr(a?.montant ?? '')}">`)}
-      ${field('Bénéficiaire', `<input name="Beneficiaire" value="${attr(a?.beneficiaire || '')}">`)}
+      ${field('Bénéficiaire', `<input name="Beneficiaire" value="${attr(a ? a.beneficiaire : 'CADEMA')}">`)}
       ${field('Autorité', `<input name="Autorite" value="${attr(a?.autorite || 'Préfecture de Mayotte')}">`)}
-      ${field('Service', `<input name="Service" value="${attr(a?.service || '')}" placeholder="ex. DRCL, DEALM">`)}
+      ${field('Service', `<input name="Service" value="${attr(a?.service || '')}" placeholder="ex. DRCL">`)}
       ${field('Publication au RAA', `<input name="RAA" value="${attr(a?.raa || '')}" placeholder="ex. RAA n° 219 du 18/11/2026">`)}
       ${field('Pages', `<input name="Pages" value="${attr(a?.pages || '')}" placeholder="ex. 40 à 42">`)}
       ${field('Référence', `<input name="Reference" value="${attr(a?.reference || '')}">`)}
-      ${field('Suivi', select('Suivi', M.ARR_SUIVI, a?.suivi || 'À vérifier'))}
+      ${field('Suivi', select('Suivi', M.ARR_SUIVI, a?.suivi || 'Encaissement à vérifier'))}
       <div class="span-2">${field('Lien vers la source', `<input name="Source_URL" value="${attr(a?.source || '')}" placeholder="https://…">`)}</div>
       <div class="span-2">${field('Notes', `<textarea name="Notes" rows="3">${esc(a?.notes || '')}</textarea>`)}</div>
     </form>`,
@@ -282,7 +289,7 @@ async function createTable(btn, withSeed) {
     /* La table vient d'être créée : toutes ses colonnes existent. */
     const seed = withSeed ? M.ARR_SEED.map(s => ({...s, Date_Arrete: M.toGristDate(new Date(`${s.Date_Arrete}T00:00:00`)), Ajoute_Par: author(), Derniere_MAJ: M.nowSeconds()})) : [];
     await act([['AddTable', M.ARR_TABLE, M.ARR_COLUMNS.map(c => ({id: c.id, type: c.type, isFormula: false}))], ...(seed.length ? [bulkAdd(seed)] : [])], [M.ARR_TABLE]);
-    toast(withSeed ? `Table créée : ${seed.length} arrêtés importés` : 'Table des arrêtés créée', 'ok', {timeout: 5000});
+    toast(withSeed ? `Table créée : ${seed.length} arrêté${seed.length > 1 ? 's' : ''} importé${seed.length > 1 ? 's' : ''}` : 'Table des arrêtés créée', 'ok', {timeout: 5000});
     if (!withSeed) setTimeout(() => editDrawer(), 150);
   } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
 }
@@ -296,6 +303,22 @@ async function importMissing(btn) {
     const ids = (ret[0] || []).filter(Number.isInteger);
     toast(`${list.length} arrêté${list.length > 1 ? 's' : ''} ajouté${list.length > 1 ? 's' : ''}`, 'ok', {action: 'Annuler', timeout: 9000, onAction: async () => {
       try { await act(ids.map(id => ['RemoveRecord', M.ARR_TABLE, id])); toast('Ajout annulé', 'info'); } catch (err) { toast(err.message, 'error'); }
+    }});
+  } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+}
+
+async function purgeOut(btn) {
+  const out = M.arretesOutOfScope();
+  if (!out.length) return;
+  const ok = await confirmDialog({title: `Retirer ${out.length} arrêté${out.length > 1 ? 's' : ''} hors périmètre ?`,
+    message: `${out.map(o => o.numero || o.objet).join(', ')} : ces lignes ne relèvent ni de la fiscalité ni des dotations. Elles seront supprimées de la table Arretes. Vous pourrez annuler juste après.`, confirm: 'Retirer'});
+  if (!ok) return;
+  const backup = out.map(o => fieldsFor(M.ARR_TABLE, Object.fromEntries(M.ARR_COLUMNS.map(c => [c.id, c.id === 'Fichier' ? (attachmentIds(o.raw.Fichier).length ? ['L', ...attachmentIds(o.raw.Fichier)] : null) : o.raw[c.id] ?? null]))));
+  btn.disabled = true;
+  try {
+    await act(out.map(o => ['RemoveRecord', M.ARR_TABLE, o.rowId]));
+    toast(`${out.length} arrêté${out.length > 1 ? 's' : ''} retiré${out.length > 1 ? 's' : ''}`, 'ok', {action: 'Annuler', timeout: 9000, onAction: async () => {
+      try { await act(backup.map(b => ['AddRecord', M.ARR_TABLE, null, b])); toast('Arrêtés restaurés', 'info'); } catch (err) { toast(err.message, 'error'); }
     }});
   } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
 }
@@ -325,6 +348,8 @@ export function mount(root, params) {
   root.addEventListener('click', e => {
     const cr = e.target.closest('[data-arr-create]');
     if (cr) { createTable(cr, cr.dataset.arrCreate === 'seed'); return; }
+    const pg = e.target.closest('[data-arr-purge]');
+    if (pg) { purgeOut(pg); return; }
     const imp = e.target.closest('[data-arr-import]');
     if (imp) { importMissing(imp); return; }
     if (e.target.closest('[data-arr-new]')) { editDrawer(); return; }

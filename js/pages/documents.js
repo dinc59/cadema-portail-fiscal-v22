@@ -7,7 +7,7 @@ import * as arr from './arretes.js';
 /* Deux vues : les pièces fiscales et les arrêtés préfectoraux. */
 const docTabs = tab => `<div class="toolbar doc-tabs"><nav class="tabs" aria-label="Vues">
     <a href="#/documents"${tab === 'pieces' ? ' aria-current="page"' : ''}>${icon('folder', 15)}Pièces fiscales <span class="count">${M.documents().length}</span></a>
-    <a href="#/documents?tab=arretes"${tab === 'arretes' ? ' aria-current="page"' : ''}>${icon('landmark', 15)}Arrêtés préfectoraux${M.arretesReady() ? ` <span class="count">${M.arretes().length}</span>` : ''}</a>
+    <a href="#/documents?tab=arretes"${tab === 'arretes' ? ' aria-current="page"' : ''}>${icon('landmark', 15)}Arrêtés : fiscalité et dotations${M.arretesReady() ? ` <span class="count">${M.arretes().length}</span>` : ''}</a>
   </nav></div>`;
 
 const st = {q: '', type: '', year: ''};
@@ -93,6 +93,19 @@ function statesCard() {
   </article>`;
 }
 
+function arretesCard() {
+  const ready = M.arretesReady();
+  const list = ready ? M.arretes() : [];
+  const orig = list.filter(a => attachmentIds(a.file).length).length;
+  const toCheck = list.filter(a => a.suivi === 'À vérifier').length;
+  return `<a class="card arr-link" href="#/documents?tab=arretes">
+    <span class="arr-link-ic">${icon('landmark', 20)}</span>
+    <span class="row-main"><b>Arrêtés : fiscalité et dotations</b>
+      <span>${ready ? `${list.length} arrêté${list.length > 1 ? 's' : ''} (DGF, DGD, FPIC, compensations…) · ${orig} original${orig > 1 ? 'aux' : ''} joint${orig > 1 ? 's' : ''} sur ${list.length}${toCheck ? ` · ${toCheck} à vérifier` : ''}` : 'DGF, DGD, FPIC, FCTVA, compensations : l’arrêté DGD du recueil du 2 décembre est prêt à être importé'}</span></span>
+    <span class="btn btn-sm${ready ? '' : ' btn-primary'}">${ready ? 'Ouvrir' : 'Importer'} ${icon('arrow', 14)}</span>
+  </a>`;
+}
+
 export function render({params}) {
   if (params.get('tab') === 'arretes') return `${docTabs('arretes')}${arr.render()}`;
   st.q = params.get('q') || st.q;
@@ -119,6 +132,7 @@ export function render({params}) {
       <span>Ces lignes portent un fichier qui n’est classé nulle part ailleurs : donnez-leur un titre et un type.</span></span>
     ${orph.owned.slice(0, 3).map(r => `<button class="btn btn-sm" data-doc-edit="${r.id}">${icon('edit', 14)}Classer la ligne ${r.id}</button>`).join('')}
   </div>` : ''}
+  ${arretesCard()}
   ${statesCard()}
   <article class="card mt doc-card">
     <div class="card-head"><div><p class="card-eyebrow">Toutes les pièces</p><h2>Classées par exercice</h2></div>
